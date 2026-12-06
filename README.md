@@ -21,7 +21,15 @@ Collect three chips and reach the antenna in Signal Tower. Press **Enter** on th
 | Enter | Start, continue to the next level, resume, or play again |
 | R | Restart |
 
+### Screenshots
+
+**Signal Tower**
+
 ![Jump Man gameplay showing ladders, patrol robots, and the player on the second deck](docs/jump-man-gameplay.png)
+
+**Relay Works**
+
+![Relay Works gameplay showing two gaps in the platforms, four signal chips, and the antenna](docs/relay-works-gameplay.png)
 
 ## Play in IntelliJ IDEA
 
