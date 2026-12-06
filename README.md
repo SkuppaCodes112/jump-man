@@ -2,12 +2,13 @@
 
 Jump Man is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. Climb the Signal Tower, jump over the patrol robots, collect three signal chips, and reach the antenna on the top deck. Each run starts with three lives.
 
-## Play in IntelliJ IDEA
+## Install and play
 
-1. Choose **File → Open**, select `pom.xml`, and open it as a project.
-2. Set **Project SDK** to JDK 21 or later under **File → Project Structure → Project**. Temurin 25 works with this project.
-3. Open `src/main/java/jumpman/Main.java` and click the green triangle next to `main`.
-4. Press **Enter** in the game window.
+1. [Download the Windows x64 installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1.0/Jump-Man-0.1.0-Windows-x64.exe). Java is included.
+2. Open **Jump-Man-0.1.0-Windows-x64.exe** and follow the setup prompts.
+3. Open **Jump Man** from the Windows Start menu and press **Enter** to start.
+
+### Controls
 
 | Key | Action |
 | --- | --- |
@@ -17,6 +18,15 @@ Jump Man is a black-and-white arcade platformer for Windows with a 16-bit-era pi
 | Esc or P | Pause or resume |
 | Enter | Start, resume, or play again |
 | R | Restart |
+
+![Jump Man gameplay showing ladders, patrol robots, and the player on the second deck](docs/jump-man-gameplay.png)
+
+## Play in IntelliJ IDEA
+
+1. Choose **File → Open**, select `pom.xml`, and open it as a project.
+2. Set **Project SDK** to JDK 21 or later under **File → Project Structure → Project**. Temurin 25 works with this project.
+3. Open `src/main/java/jumpman/Main.java` and click the green triangle next to `main`.
+4. Press **Enter** in the game window.
 
 ## Build a Windows executable
 
