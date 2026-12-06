@@ -1,0 +1,258 @@
+package jumpman;
+
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.util.Locale;
+
+final class PixelArt {
+    private static final Color BLACK = Color.BLACK;
+    private static final Color WHITE = Color.WHITE;
+    private static final Color BRIGHT = new Color(200, 200, 200);
+    private static final Color MID = new Color(115, 115, 115);
+    private static final Color DIM = new Color(50, 50, 50);
+    private static final Color SHADOW = new Color(25, 25, 25);
+
+    private static final String GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-.";
+    // Each hex pair encodes one row of a five-pixel-wide character.
+    private static final String[] FONT = {
+        "0E11111F111111", "1E11111E11111E", "0F10101010100F", "1E11111111111E",
+        "1F10101E10101F", "1F10101E101010", "0F10101711110F", "1111111F111111",
+        "0E04040404040E", "0702020212120C", "11121418141211", "1010101010101F",
+        "111B1515111111", "11191513111111", "0E11111111110E", "1E11111E101010",
+        "0E11111115120D", "1E11111E141211", "0F10100E01011E", "1F040404040404",
+        "1111111111110E", "11111111110A04", "11111115151B11", "11110A040A1111",
+        "11110A04040404", "1F01020408101F", "0E11131519110E", "040C040404040E",
+        "0E11010204081F", "1E01010601011E", "02060A121F0202", "1F10101E01011E",
+        "0610101E11110E", "1F010204080808", "0E11110E11110E", "0E11110F01010C",
+        "01010204081010", "0000001F000000", "00000000000C0C"
+    };
+
+    private static final String[] RUNNER = {
+        "...####....", "..######...", "..##.###...", "..##.####..",
+        "...####....", "..########.", ".####.##.#.", ".#.#####...",
+        "...#####...", "...##.##...", "..##...##..", "..###..###."
+    };
+    private static final String[] STRIDE = {
+        "...####....", "..######...", "..##.###...", "..##.####..",
+        "...####....", "..#######..", "..#####.##.", "..#####....",
+        "...#####...", "..###.##...", ".##....##..", ".###....###"
+    };
+    private static final String[] CLIMBER = {
+        "...####....", "..######...", "..######...", "...####....",
+        ".##.####...", ".#######.#.", "...#######.", "..######...",
+        "..######...", "..##.###...", "..##..##...", "......###.."
+    };
+    private static final String[] HEART = {".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."};
+
+    private PixelArt() {}
+
+    static void draw(Graphics2D g, Game game) {
+        fill(g, BLACK, 0, 0, Game.WIDTH, Game.HEIGHT);
+        drawTower(g);
+        drawHud(g, game);
+
+        for (Game.Ladder ladder : Game.LADDERS) {
+            fill(g, MID, ladder.x() - 5, ladder.top(), 1, ladder.bottom() - ladder.top());
+            fill(g, MID, ladder.x() + 5, ladder.top(), 1, ladder.bottom() - ladder.top());
+            for (int y = ladder.top() + 5; y < ladder.bottom(); y += 5) {
+                fill(g, BRIGHT, ladder.x() - 4, y, 9, 1);
+            }
+        }
+        for (Game.Platform platform : Game.PLATFORMS) {
+            drawPlatform(g, platform);
+        }
+        drawAntenna(g, game.chipCount == Game.CHIPS.size());
+
+        for (int i = 0; i < Game.CHIPS.size(); i++) {
+            Game.Chip chip = Game.CHIPS.get(i);
+            if (!game.hasChip(i)) {
+                int bounce = (game.tick / 12 + i) % 4;
+                drawChip(g, chip.x(), chip.y() - Math.min(bounce, 4 - bounce), WHITE);
+            }
+        }
+        for (Game.Sweeper sweeper : Game.SWEEPERS) {
+            drawSweeper(g, (int) Math.round(sweeper.x(game.tick)), sweeper.y(), game.tick);
+        }
+        if (game.invincible == 0 || game.invincible % 12 < 7) {
+            drawRunner(g, game);
+        }
+
+        switch (game.screen) {
+            case TITLE -> drawCard(g, "SIGNAL TOWER", "JUMP MAN", 4,
+                    "COLLECT 3 CHIPS", "REACH THE ANTENNA", "ENTER TO START");
+            case PAUSED -> drawCard(g, "SIGNAL TOWER", "PAUSED", 3,
+                    "R TO RESTART", "", "ENTER TO RESUME");
+            case CLEARED -> drawCard(g, "SIGNAL RESTORED", "TOWER CLEAR", 2,
+                    "FINAL SCORE " + score(game), "", "ENTER TO PLAY AGAIN");
+            case GAME_OVER -> drawCard(g, "SIGNAL LOST", "GAME OVER", 3,
+                    "FINAL SCORE " + score(game), "", "ENTER TO RETRY");
+            case PLAYING -> { }
+        }
+    }
+
+    private static void drawTower(Graphics2D g) {
+        g.setColor(SHADOW);
+        for (int x = 20; x < Game.WIDTH; x += 16) {
+            for (int y = 39; y < 193; y += 8) {
+                g.fillRect(x, y, 1, 1);
+            }
+        }
+        for (int x : new int[]{28, 94, 157, 221, 294}) {
+            g.drawLine(x, 35, x, 193);
+            g.drawLine(x + 4, 35, x + 4, 193);
+            for (int y = 41; y < 188; y += 6) {
+                g.drawLine(x + 1, y + 3, x + 3, y);
+            }
+        }
+        g.setColor(DIM);
+        g.drawRect(5, 33, 309, 162);
+        for (int y : new int[]{67, 106, 145, 184}) {
+            g.drawLine(5, y, 8, y);
+            g.drawLine(311, y, 314, y);
+        }
+    }
+
+    private static void drawHud(Graphics2D g, Game game) {
+        text(g, "JUMP MAN", 12, 6, 1, WHITE);
+        text(g, "SIGNAL TOWER", 12, 17, 1, BRIGHT);
+        drawChip(g, 140, 13, WHITE);
+        text(g, game.chipCount + "/" + Game.CHIPS.size(), 150, 10, 1, WHITE);
+        text(g, "SCORE", 205, 6, 1, BRIGHT);
+        text(g, score(game), 205, 17, 1, WHITE);
+        text(g, "LIVES", 274, 6, 1, BRIGHT);
+        for (int i = 0; i < 3; i++) {
+            sprite(g, HEART, 274 + i * 10, 17, game.lives > i ? WHITE : DIM, false, 1);
+        }
+        fill(g, DIM, 0, 28, Game.WIDTH, 1);
+        fill(g, DIM, 0, 199, Game.WIDTH, 1);
+        text(g, "ARROWS MOVE / CLIMB", 12, 208, 1, BRIGHT);
+        text(g, "SPACE JUMP", 151, 208, 1, BRIGHT);
+        text(g, "ESC PAUSE", 254, 208, 1, BRIGHT);
+    }
+
+    private static String score(Game game) {
+        return String.format(Locale.ROOT, "%05d", game.score);
+    }
+
+    private static void drawPlatform(Graphics2D g, Game.Platform platform) {
+        int width = platform.right() - platform.left();
+        int x = platform.left();
+        int y = platform.y();
+        fill(g, WHITE, x, y, width, 1);
+        fill(g, DIM, x, y + 1, width, 5);
+        fill(g, MID, x, y + 6, width, 1);
+        g.setColor(BRIGHT);
+        for (int bolt = x + 4; bolt < platform.right() - 4; bolt += 10) {
+            g.drawLine(bolt, y + 5, bolt + 3, y + 2);
+        }
+    }
+
+    private static void drawAntenna(Graphics2D g, boolean active) {
+        int x = Game.EXIT_X;
+        int y = Game.EXIT_Y;
+        Color signal = active ? WHITE : MID;
+        fill(g, BRIGHT, x - 5, y - 2, 11, 2);
+        fill(g, WHITE, x, y - 12, 1, 11);
+        fill(g, signal, x - 1, y - 15, 3, 3);
+        g.setColor(signal);
+        g.drawLine(x - 4, y - 16, x - 4, y - 12);
+        g.drawLine(x + 4, y - 16, x + 4, y - 12);
+        g.drawLine(x - 7, y - 18, x - 7, y - 10);
+        g.drawLine(x + 7, y - 18, x + 7, y - 10);
+    }
+
+    private static void drawChip(Graphics2D g, int x, int y, Color color) {
+        g.setColor(color);
+        g.drawPolygon(new int[]{x, x + 4, x, x - 4}, new int[]{y - 4, y, y + 4, y}, 4);
+        fill(g, color, x, y - 1, 1, 3);
+    }
+
+    private static void drawSweeper(Graphics2D g, int x, int y, int tick) {
+        fill(g, BLACK, x - 5, y - 7, 11, 7);
+        fill(g, MID, x - 5, y - 7, 11, 1);
+        fill(g, BRIGHT, x - 6, y - 6, 13, 4);
+        fill(g, BLACK, x - 3, y - 5, 7, 2);
+        fill(g, WHITE, x - 2 + (tick / 5) % 5, y - 5, 1, 2);
+        fill(g, WHITE, x - 4, y - 2, 2, 2);
+        fill(g, WHITE, x + 3, y - 2, 2, 2);
+    }
+
+    private static void drawRunner(Graphics2D g, Game game) {
+        boolean alternate = (game.tick / 5) % 2 == 0;
+        if (game.ladder != null) {
+            sprite(g, CLIMBER, (int) game.x - 5, (int) game.feet - 12, WHITE, alternate, 1);
+        } else {
+            String[] pose = (!game.grounded || (game.walking && alternate)) ? STRIDE : RUNNER;
+            sprite(g, pose, (int) game.x - 5, (int) game.feet - 12, WHITE, game.facing < 0, 1);
+        }
+    }
+
+    private static void drawCard(Graphics2D g, String heading, String title, int size,
+                                 String lineOne, String lineTwo, String action) {
+        fill(g, SHADOW, 59, 52, 210, 133);
+        fill(g, BLACK, 55, 48, 210, 133);
+        g.setColor(WHITE);
+        g.drawRect(55, 48, 209, 132);
+        drawChip(g, 74, 62, MID);
+        drawChip(g, 246, 62, MID);
+        centered(g, heading, 59, 1, BRIGHT);
+        centered(g, title, 79, size, MID);
+        centered(g, title, 77, size, WHITE);
+        centered(g, lineOne, 114, 1, WHITE);
+        centered(g, lineTwo, 127, 1, BRIGHT);
+        int buttonWidth = action.length() * 6 + 17;
+        fill(g, WHITE, (Game.WIDTH - buttonWidth) / 2, 149, buttonWidth, 19);
+        centered(g, action, 155, 1, BLACK);
+    }
+
+    static BufferedImage icon() {
+        BufferedImage icon = new BufferedImage(32, 32, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = icon.createGraphics();
+        fill(g, BLACK, 0, 0, 32, 32);
+        sprite(g, RUNNER, 5, 4, WHITE, false, 2);
+        g.dispose();
+        return icon;
+    }
+
+    private static void sprite(Graphics2D g, String[] rows, int x, int y, Color color, boolean mirror, int scale) {
+        g.setColor(color);
+        for (int row = 0; row < rows.length; row++) {
+            int width = rows[row].length();
+            for (int column = 0; column < width; column++) {
+                if (rows[row].charAt(column) == '#') {
+                    int offset = mirror ? width - 1 - column : column;
+                    g.fillRect(x + offset * scale, y + row * scale, scale, scale);
+                }
+            }
+        }
+    }
+
+    private static void centered(Graphics2D g, String value, int y, int scale, Color color) {
+        int width = (value.length() * 6 - 1) * scale;
+        text(g, value, (Game.WIDTH - width) / 2, y, scale, color);
+    }
+
+    private static void text(Graphics2D g, String value, int x, int y, int scale, Color color) {
+        g.setColor(color);
+        for (int index = 0; index < value.length(); index++) {
+            int glyph = GLYPHS.indexOf(value.charAt(index));
+            if (glyph < 0) {
+                continue;
+            }
+            for (int row = 0; row < 7; row++) {
+                int pixels = Integer.parseInt(FONT[glyph], 2 * row, 2 * row + 2, 16);
+                for (int column = 0; column < 5; column++) {
+                    if ((pixels & (16 >> column)) != 0) {
+                        g.fillRect(x + (index * 6 + column) * scale, y + row * scale, scale, scale);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void fill(Graphics2D g, Color color, int x, int y, int width, int height) {
+        g.setColor(color);
+        g.fillRect(x, y, width, height);
+    }
+}
