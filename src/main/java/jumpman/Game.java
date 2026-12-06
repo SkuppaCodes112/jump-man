@@ -26,7 +26,7 @@ final class Game {
 
     private static final double SPEED = 1.65;
     private static final double GRAVITY = 0.21;
-    private static final double JUMP_SPEED = 3.25;
+    private static final double JUMP_SPEED = 3.50;
     private static final double CLIMB_SPEED = 1.25;
     private static final int HALF_WIDTH = 4;
     private static final int PLAYER_HEIGHT = 12;
