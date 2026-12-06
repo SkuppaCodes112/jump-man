@@ -5,11 +5,12 @@ import jumpman.Level.Chip;
 import jumpman.Level.Ladder;
 import jumpman.Level.Platform;
 import jumpman.Level.Sweeper;
+import jumpman.Level.Vent;
 
 final class Game {
     static final int WIDTH = 320;
     static final int HEIGHT = 224;
-    private static final List<Level> LEVELS = List.of(Level.SIGNAL_TOWER, Level.RELAY_WORKS);
+    private static final List<Level> LEVELS = List.of(Level.SIGNAL_TOWER, Level.RELAY_WORKS, Level.STEAM_SHAFT);
 
     private static final double SPEED = 1.65;
     private static final double GRAVITY = 0.21;
@@ -50,8 +51,8 @@ final class Game {
         return levelIndex + 1;
     }
 
-    String nextLevelName() {
-        return LEVELS.get(levelIndex + 1).name();
+    Level nextLevel() {
+        return LEVELS.get(levelIndex + 1);
     }
 
     void start() {
@@ -126,6 +127,13 @@ final class Game {
         if (invincible == 0) {
             for (Sweeper sweeper : level.sweepers()) {
                 if (touches(sweeper.x(tick), sweeper.y() - 8, sweeper.y(), 6)) {
+                    loseLife();
+                    return;
+                }
+            }
+            for (Vent vent : level.vents()) {
+                if (vent.phase(tick) == Vent.Phase.ACTIVE
+                        && touches(vent.x(), vent.y() - Vent.STEAM_HEIGHT, vent.y(), Vent.HALF_WIDTH)) {
                     loseLife();
                     return;
                 }

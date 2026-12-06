@@ -1,14 +1,16 @@
 # Jump Man
 
-Jump Man is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. Climb Signal Tower and Relay Works, jump over patrol robots, and collect every chip to activate each antenna. You have three lives for the run, and your remaining lives and score carry into the second level.
+Jump Man is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. Climb Signal Tower, Relay Works, and Steam Shaft. Jump over patrol robots and collect every chip to activate each antenna. You have three lives for the run, and your remaining lives and score carry across levels.
 
 ## Install and play
 
-1. [Download the Windows x64 installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1/Jump-Man-0.1.1-Windows-x64.exe). Java is included.
-2. Open **Jump-Man-0.1.1-Windows-x64.exe** and follow the setup prompts.
+1. [Download the Windows x64 installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1.2/Jump-Man-0.1.2-Windows-x64.exe). Java is included.
+2. Open **Jump-Man-0.1.2-Windows-x64.exe** and follow the setup prompts.
 3. Open **Jump Man** from the Windows Start menu and press **Enter** to start.
 
 Collect three chips and reach the antenna in Signal Tower. Press **Enter** on the level-clear screen to start Relay Works, where you’ll jump across gaps and collect four chips.
+
+Clear Relay Works to reach Steam Shaft. When a vent gives a warning puff, wait for the steam to stop before crossing.
 
 ### Controls
 

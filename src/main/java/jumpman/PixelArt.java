@@ -8,6 +8,7 @@ import jumpman.Level.Chip;
 import jumpman.Level.Ladder;
 import jumpman.Level.Platform;
 import jumpman.Level.Sweeper;
+import jumpman.Level.Vent;
 
 final class PixelArt {
     private static final Color BLACK = Color.BLACK;
@@ -67,6 +68,9 @@ final class PixelArt {
         for (Platform platform : level.platforms()) {
             drawPlatform(g, platform);
         }
+        for (Vent vent : level.vents()) {
+            drawVent(g, vent, game.tick);
+        }
         drawAntenna(g, level.exitX(), level.exitY(), game.chipCount == level.chips().size());
 
         for (int i = 0; i < level.chips().size(); i++) {
@@ -88,8 +92,11 @@ final class PixelArt {
                     "COLLECT 3 CHIPS", "REACH THE ANTENNA", "ENTER TO START");
             case PAUSED -> drawCard(g, level.name(), "PAUSED", 3,
                     "R TO RESTART", "", "ENTER TO RESUME");
-            case LEVEL_CLEAR -> drawCard(g, level.name(), "LEVEL CLEAR", 2,
-                    "NEXT - " + game.nextLevelName(), "SCORE " + score(game), "ENTER TO CONTINUE");
+            case LEVEL_CLEAR -> {
+                Level next = game.nextLevel();
+                String hint = next.vents().isEmpty() ? "SCORE " + score(game) : "WAIT FOR THE STEAM TO STOP";
+                drawCard(g, level.name(), "LEVEL CLEAR", 2, "NEXT - " + next.name(), hint, "ENTER TO CONTINUE");
+            }
             case CLEARED -> drawCard(g, "SIGNAL RESTORED", "GAME CLEAR", 2,
                     "FINAL SCORE " + score(game), "", "ENTER TO PLAY AGAIN");
             case GAME_OVER -> drawCard(g, "SIGNAL LOST", "GAME OVER", 3,
@@ -107,12 +114,15 @@ final class PixelArt {
         }
         if (level == Level.RELAY_WORKS) {
             drawRelayBanks(g);
+        } else if (level == Level.STEAM_SHAFT) {
+            drawSteamPipes(g);
         } else {
             drawTowerBeams(g);
         }
         g.setColor(DIM);
         g.drawRect(5, 33, 309, 162);
-        for (int y : new int[]{67, 106, 145, 184}) {
+        for (Platform platform : level.platforms()) {
+            int y = platform.y();
             g.drawLine(5, y, 8, y);
             g.drawLine(311, y, 314, y);
         }
@@ -137,6 +147,19 @@ final class PixelArt {
                 g.drawRect(x + 3, y, 10, 7);
                 g.drawLine(x + 5, y + 2, x + 11, y + 2);
                 g.drawLine(x + 5, y + 5, x + 8, y + 5);
+            }
+        }
+    }
+
+    private static void drawSteamPipes(Graphics2D g) {
+        for (int y : new int[]{45, 93, 164}) {
+            g.drawRect(16, y, 287, 6);
+        }
+        for (int x : new int[]{37, 114, 198, 288}) {
+            g.drawRect(x, 36, 7, 156);
+            for (int y : new int[]{45, 93, 164}) {
+                g.drawRect(x - 2, y - 2, 11, 10);
+                g.drawLine(x, y + 3, x + 7, y + 3);
             }
         }
     }
@@ -202,6 +225,32 @@ final class PixelArt {
         fill(g, WHITE, x - 2 + (tick / 5) % 5, y - 5, 1, 2);
         fill(g, WHITE, x - 4, y - 2, 2, 2);
         fill(g, WHITE, x + 3, y - 2, 2, 2);
+    }
+
+    private static void drawVent(Graphics2D g, Vent vent, int tick) {
+        int x = vent.x();
+        int y = vent.y();
+        int left = x - Vent.HALF_WIDTH;
+        int width = Vent.HALF_WIDTH * 2 + 1;
+        Vent.Phase phase = vent.phase(tick);
+        fill(g, BLACK, left, y, width, 6);
+        fill(g, BRIGHT, left, y, width, 1);
+        for (int slot = left + 2; slot < left + width - 1; slot += 4) {
+            fill(g, phase == Vent.Phase.IDLE ? MID : WHITE, slot, y + 2, 2, 2);
+        }
+
+        if (phase == Vent.Phase.WARNING) {
+            int rise = (tick / 4) % 4;
+            fill(g, BRIGHT, x - 4, y - 4 - rise, 3, 2);
+            fill(g, MID, x + 2, y - 8 - rise, 3, 2);
+        } else if (phase == Vent.Phase.ACTIVE) {
+            int top = y - Vent.STEAM_HEIGHT;
+            fill(g, MID, left, top, width, Vent.STEAM_HEIGHT);
+            for (int row = 0; row < Vent.STEAM_HEIGHT; row += 4) {
+                int shift = (tick / 3 + row / 4) % 4;
+                fill(g, WHITE, left + shift, top + row, width - 4, 2);
+            }
+        }
     }
 
     private static void drawRunner(Graphics2D g, Game game) {
