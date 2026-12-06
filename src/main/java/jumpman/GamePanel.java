@@ -87,6 +87,7 @@ final class GamePanel extends JPanel {
             case KeyEvent.VK_ENTER -> {
                 switch (game.screen) {
                     case TITLE, CLEARED, GAME_OVER -> game.start();
+                    case LEVEL_CLEAR -> game.continueToNextLevel();
                     case PAUSED -> game.resume();
                     case PLAYING -> { }
                 }

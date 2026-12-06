@@ -1,12 +1,14 @@
 # Jump Man
 
-Jump Man is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. Climb the Signal Tower, jump over the patrol robots, collect three signal chips, and reach the antenna on the top deck. Each run starts with three lives.
+Jump Man is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. Climb Signal Tower and Relay Works, jump over patrol robots, and collect every chip to activate each antenna. You have three lives for the run, and your remaining lives and score carry into the second level.
 
 ## Install and play
 
-1. [Download the Windows x64 installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1.0/Jump-Man-0.1.0-Windows-x64.exe). Java is included.
-2. Open **Jump-Man-0.1.0-Windows-x64.exe** and follow the setup prompts.
+1. [Download the Windows x64 installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1/Jump-Man-0.1.1-Windows-x64.exe). Java is included.
+2. Open **Jump-Man-0.1.1-Windows-x64.exe** and follow the setup prompts.
 3. Open **Jump Man** from the Windows Start menu and press **Enter** to start.
+
+Collect three chips and reach the antenna in Signal Tower. Press **Enter** on the level-clear screen to start Relay Works, where you’ll jump across gaps and collect four chips.
 
 ### Controls
 
@@ -16,7 +18,7 @@ Jump Man is a black-and-white arcade platformer for Windows with a 16-bit-era pi
 | Up / Down or W / S | Climb at a ladder |
 | Space | Jump |
 | Esc or P | Pause or resume |
-| Enter | Start, resume, or play again |
+| Enter | Start, continue to the next level, resume, or play again |
 | R | Restart |
 
 ![Jump Man gameplay showing ladders, patrol robots, and the player on the second deck](docs/jump-man-gameplay.png)
@@ -53,7 +55,7 @@ Then build the installer. It bundles the game and its Java runtime.
 
 ## Make your first change
 
-Open `Game.java` and try changing `JUMP_SPEED` from `3.25` to `3.50`. Run the game again and jump over the first robot to feel the difference. The same file holds the level layout, patrol routes, scoring, and collision rules. `PixelArt.java` draws the sprites and the screen. `GamePanel.java` handles keyboard input and updates the game.
+Open `Game.java` and try changing `JUMP_SPEED` from `3.50` to `3.65`. Run the game again and jump over the first robot to feel the difference. `Level.java` holds the layouts and patrol routes. `Game.java` handles scoring and collision rules. `PixelArt.java` draws the sprites and the screen. `GamePanel.java` handles keyboard input and updates the game.
 
 After editing, review and save your change in Git. Run `git push` once your GitHub repository is connected.
 

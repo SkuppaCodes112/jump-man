@@ -4,6 +4,10 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.Locale;
+import jumpman.Level.Chip;
+import jumpman.Level.Ladder;
+import jumpman.Level.Platform;
+import jumpman.Level.Sweeper;
 
 final class PixelArt {
     private static final Color BLACK = Color.BLACK;
@@ -48,30 +52,31 @@ final class PixelArt {
     private PixelArt() {}
 
     static void draw(Graphics2D g, Game game) {
+        Level level = game.level();
         fill(g, BLACK, 0, 0, Game.WIDTH, Game.HEIGHT);
-        drawTower(g);
+        drawBackdrop(g, level);
         drawHud(g, game);
 
-        for (Game.Ladder ladder : Game.LADDERS) {
+        for (Ladder ladder : level.ladders()) {
             fill(g, MID, ladder.x() - 5, ladder.top(), 1, ladder.bottom() - ladder.top());
             fill(g, MID, ladder.x() + 5, ladder.top(), 1, ladder.bottom() - ladder.top());
             for (int y = ladder.top() + 5; y < ladder.bottom(); y += 5) {
                 fill(g, BRIGHT, ladder.x() - 4, y, 9, 1);
             }
         }
-        for (Game.Platform platform : Game.PLATFORMS) {
+        for (Platform platform : level.platforms()) {
             drawPlatform(g, platform);
         }
-        drawAntenna(g, game.chipCount == Game.CHIPS.size());
+        drawAntenna(g, level.exitX(), level.exitY(), game.chipCount == level.chips().size());
 
-        for (int i = 0; i < Game.CHIPS.size(); i++) {
-            Game.Chip chip = Game.CHIPS.get(i);
+        for (int i = 0; i < level.chips().size(); i++) {
+            Chip chip = level.chips().get(i);
             if (!game.hasChip(i)) {
                 int bounce = (game.tick / 12 + i) % 4;
                 drawChip(g, chip.x(), chip.y() - Math.min(bounce, 4 - bounce), WHITE);
             }
         }
-        for (Game.Sweeper sweeper : Game.SWEEPERS) {
+        for (Sweeper sweeper : level.sweepers()) {
             drawSweeper(g, (int) Math.round(sweeper.x(game.tick)), sweeper.y(), game.tick);
         }
         if (game.invincible == 0 || game.invincible % 12 < 7) {
@@ -79,11 +84,13 @@ final class PixelArt {
         }
 
         switch (game.screen) {
-            case TITLE -> drawCard(g, "SIGNAL TOWER", "JUMP MAN", 4,
+            case TITLE -> drawCard(g, level.name(), "JUMP MAN", 4,
                     "COLLECT 3 CHIPS", "REACH THE ANTENNA", "ENTER TO START");
-            case PAUSED -> drawCard(g, "SIGNAL TOWER", "PAUSED", 3,
+            case PAUSED -> drawCard(g, level.name(), "PAUSED", 3,
                     "R TO RESTART", "", "ENTER TO RESUME");
-            case CLEARED -> drawCard(g, "SIGNAL RESTORED", "TOWER CLEAR", 2,
+            case LEVEL_CLEAR -> drawCard(g, level.name(), "LEVEL CLEAR", 2,
+                    "NEXT - " + game.nextLevelName(), "SCORE " + score(game), "ENTER TO CONTINUE");
+            case CLEARED -> drawCard(g, "SIGNAL RESTORED", "GAME CLEAR", 2,
                     "FINAL SCORE " + score(game), "", "ENTER TO PLAY AGAIN");
             case GAME_OVER -> drawCard(g, "SIGNAL LOST", "GAME OVER", 3,
                     "FINAL SCORE " + score(game), "", "ENTER TO RETRY");
@@ -91,19 +98,17 @@ final class PixelArt {
         }
     }
 
-    private static void drawTower(Graphics2D g) {
+    private static void drawBackdrop(Graphics2D g, Level level) {
         g.setColor(SHADOW);
         for (int x = 20; x < Game.WIDTH; x += 16) {
             for (int y = 39; y < 193; y += 8) {
                 g.fillRect(x, y, 1, 1);
             }
         }
-        for (int x : new int[]{28, 94, 157, 221, 294}) {
-            g.drawLine(x, 35, x, 193);
-            g.drawLine(x + 4, 35, x + 4, 193);
-            for (int y = 41; y < 188; y += 6) {
-                g.drawLine(x + 1, y + 3, x + 3, y);
-            }
+        if (level == Level.RELAY_WORKS) {
+            drawRelayBanks(g);
+        } else {
+            drawTowerBeams(g);
         }
         g.setColor(DIM);
         g.drawRect(5, 33, 309, 162);
@@ -113,11 +118,34 @@ final class PixelArt {
         }
     }
 
+    private static void drawTowerBeams(Graphics2D g) {
+        for (int x : new int[]{28, 94, 157, 221, 294}) {
+            g.drawLine(x, 35, x, 193);
+            g.drawLine(x + 4, 35, x + 4, 193);
+            for (int y = 41; y < 188; y += 6) {
+                g.drawLine(x + 1, y + 3, x + 3, y);
+            }
+        }
+    }
+
+    private static void drawRelayBanks(Graphics2D g) {
+        g.drawRect(20, 42, 279, 146);
+        g.drawLine(20, 45, 299, 45);
+        for (int x : new int[]{31, 94, 155, 215, 272}) {
+            g.drawRect(x, 48, 16, 136);
+            for (int y = 50; y < 176; y += 18) {
+                g.drawRect(x + 3, y, 10, 7);
+                g.drawLine(x + 5, y + 2, x + 11, y + 2);
+                g.drawLine(x + 5, y + 5, x + 8, y + 5);
+            }
+        }
+    }
+
     private static void drawHud(Graphics2D g, Game game) {
         text(g, "JUMP MAN", 12, 6, 1, WHITE);
-        text(g, "SIGNAL TOWER", 12, 17, 1, BRIGHT);
+        text(g, game.levelNumber() + " / " + game.level().name(), 12, 17, 1, BRIGHT);
         drawChip(g, 140, 13, WHITE);
-        text(g, game.chipCount + "/" + Game.CHIPS.size(), 150, 10, 1, WHITE);
+        text(g, game.chipCount + "/" + game.level().chips().size(), 150, 10, 1, WHITE);
         text(g, "SCORE", 205, 6, 1, BRIGHT);
         text(g, score(game), 205, 17, 1, WHITE);
         text(g, "LIVES", 274, 6, 1, BRIGHT);
@@ -135,7 +163,7 @@ final class PixelArt {
         return String.format(Locale.ROOT, "%05d", game.score);
     }
 
-    private static void drawPlatform(Graphics2D g, Game.Platform platform) {
+    private static void drawPlatform(Graphics2D g, Platform platform) {
         int width = platform.right() - platform.left();
         int x = platform.left();
         int y = platform.y();
@@ -148,9 +176,7 @@ final class PixelArt {
         }
     }
 
-    private static void drawAntenna(Graphics2D g, boolean active) {
-        int x = Game.EXIT_X;
-        int y = Game.EXIT_Y;
+    private static void drawAntenna(Graphics2D g, int x, int y, boolean active) {
         Color signal = active ? WHITE : MID;
         fill(g, BRIGHT, x - 5, y - 2, 11, 2);
         fill(g, WHITE, x, y - 12, 1, 11);
