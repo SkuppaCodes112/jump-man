@@ -27,6 +27,12 @@ Static Yard adds spikes and cracked platforms. Jump over the spikes and move off
 | Enter | Start, continue to the next level, resume, or play again |
 | R | Restart |
 
+### Static Yard playtest
+
+![Skupps jumps over spikes, then leaves a cracked platform as it falls in Static Yard](docs/skupps-static-yard-playtest.gif)
+
+[Try the five-level playtest](https://github.com/SkuppaCodes112/jump-man/releases/tag/v0.1.6-playtest)
+
 ### Radio portal preview
 
 ![Skupps tunes to 13.7 FM and tumbles into a portal that opens above the radio](docs/skupps-radio-portal.gif)
