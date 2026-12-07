@@ -3,7 +3,8 @@ package jumpman;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
-import java.util.Locale;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import jumpman.Level.Chip;
 import jumpman.Level.Ladder;
 import jumpman.Level.Platform;
@@ -17,10 +18,11 @@ final class PixelArt {
     private static final Color MID = new Color(115, 115, 115);
     private static final Color DIM = new Color(50, 50, 50);
     private static final Color SHADOW = new Color(25, 25, 25);
+    private static final Map<Level, BufferedImage> STAGES = new IdentityHashMap<>();
 
     private static final String GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-.";
     // Each hex pair encodes one row of a five-pixel-wide character.
-    private static final String[] FONT = {
+    private static final int[][] FONT = decodeFont(
         "0E11111F111111", "1E11111E11111E", "0F10101010100F", "1E11111111111E",
         "1F10101E10101F", "1F10101E101010", "0F10101711110F", "1111111F111111",
         "0E04040404040E", "0702020212120C", "11121418141211", "1010101010101F",
@@ -31,7 +33,7 @@ final class PixelArt {
         "0E11010204081F", "1E01010601011E", "02060A121F0202", "1F10101E01011E",
         "0610101E11110E", "1F010204080808", "0E11110E11110E", "0E11110F01010C",
         "01010204081010", "0000001F000000", "00000000000C0C"
-    };
+    );
 
     private static final String[] RUNNER = {
         "...####....", "..######...", "..##.###...", "..##.####..",
@@ -43,6 +45,32 @@ final class PixelArt {
         "...####....", "..#######..", "..#####.##.", "..#####....",
         "...#####...", "..###.##...", ".##....##..", ".###....###"
     };
+    private static final String[] PASSING = {
+        "...####....", "..######...", "..##.###...", "..##.####..",
+        "...####....", "..#######..", "..####.##..", "...#####...",
+        "...#####...", "....###....", "...##.##...", "...#####..."
+    };
+    private static final String[] BACK_STRIDE = {
+        "...####....", "..######...", "..##.###...", "..##.####..",
+        "...####....", "..######...", ".###.####..", ".##.####...",
+        "...#####...", "..###.##...", ".##....##..", ".####...##."
+    };
+    private static final String[][] WALK = {STRIDE, PASSING, BACK_STRIDE, RUNNER};
+    private static final String[] JUMP = {
+        "...####....", "..######...", "..##.###...", "..##.####..",
+        "...####..#.", "..########.", ".###.###...", ".#.#####...",
+        "...######..", "...##..###.", "..###......", "..........."
+    };
+    private static final String[] FALL = {
+        "...####....", "..######...", "..##.###...", "..##.####..",
+        ".#.####..#.", ".#########.", "...#####...", "...#####...",
+        "...#####...", "..###.##...", "..##...##..", "..###...##."
+    };
+    private static final String[] LAND = {
+        "...........", "...####....", "..######...", "..##.###...",
+        "..##.####..", "...####....", "..######...", ".###.####..",
+        "...#####.#.", "..######...", ".###..###..", ".####.####."
+    };
     private static final String[] CLIMBER = {
         "...####....", "..######...", "..######...", "...####....",
         ".##.####...", ".#######.#.", "...#######.", "..######...",
@@ -52,40 +80,33 @@ final class PixelArt {
 
     private PixelArt() {}
 
-    static void draw(Graphics2D g, Game game) {
+    static void draw(Graphics2D g, Game game, double progress) {
         Level level = game.level();
-        fill(g, BLACK, 0, 0, Game.WIDTH, Game.HEIGHT);
-        drawBackdrop(g, level);
-        drawHud(g, game);
+        g.drawImage(STAGES.computeIfAbsent(level, PixelArt::createStage), 0, 0, null);
 
-        for (Ladder ladder : level.ladders()) {
-            fill(g, MID, ladder.x() - 5, ladder.top(), 1, ladder.bottom() - ladder.top());
-            fill(g, MID, ladder.x() + 5, ladder.top(), 1, ladder.bottom() - ladder.top());
-            for (int y = ladder.top() + 5; y < ladder.bottom(); y += 5) {
-                fill(g, BRIGHT, ladder.x() - 4, y, 9, 1);
-            }
-        }
-        for (Platform platform : level.platforms()) {
-            drawPlatform(g, platform);
-        }
+        Graphics2D playfield = (Graphics2D) g.create();
+        playfield.clipRect(0, 29, Game.WIDTH, 170);
         for (Vent vent : level.vents()) {
-            drawVent(g, vent, game.tick);
+            drawVent(playfield, vent, game.tick);
         }
-        drawAntenna(g, level.exitX(), level.exitY(), game.chipCount == level.chips().size());
+        drawAntenna(playfield, level.exitX(), level.exitY(), game.chipCount == level.chips().size());
 
         for (int i = 0; i < level.chips().size(); i++) {
             Chip chip = level.chips().get(i);
             if (!game.hasChip(i)) {
                 int bounce = (game.tick / 12 + i) % 4;
-                drawChip(g, chip.x(), chip.y() - Math.min(bounce, 4 - bounce), WHITE);
+                drawChip(playfield, chip.x(), chip.y() - Math.min(bounce, 4 - bounce), WHITE);
             }
         }
+        double renderTick = Math.max(0, game.tick - 1 + progress);
         for (Sweeper sweeper : level.sweepers()) {
-            drawSweeper(g, (int) Math.round(sweeper.x(game.tick)), sweeper.y(), game.tick);
+            drawSweeper(playfield, sweeper, renderTick);
         }
         if (game.invincible == 0 || game.invincible % 12 < 7) {
-            drawRunner(g, game);
+            drawRunner(playfield, game, progress);
         }
+        playfield.dispose();
+        drawHud(g, game);
 
         switch (game.screen) {
             case TITLE -> drawCard(g, level.name(), "JUMP MAN", 4,
@@ -103,6 +124,25 @@ final class PixelArt {
                     "FINAL SCORE " + score(game), "", "ENTER TO RETRY");
             case PLAYING -> { }
         }
+    }
+
+    private static BufferedImage createStage(Level level) {
+        BufferedImage stage = new BufferedImage(Game.WIDTH, Game.HEIGHT, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = stage.createGraphics();
+        fill(g, BLACK, 0, 0, Game.WIDTH, Game.HEIGHT);
+        drawBackdrop(g, level);
+        for (Ladder ladder : level.ladders()) {
+            fill(g, MID, ladder.x() - 5, ladder.top(), 1, ladder.bottom() - ladder.top());
+            fill(g, MID, ladder.x() + 5, ladder.top(), 1, ladder.bottom() - ladder.top());
+            for (int y = ladder.top() + 5; y < ladder.bottom(); y += 5) {
+                fill(g, BRIGHT, ladder.x() - 4, y, 9, 1);
+            }
+        }
+        for (Platform platform : level.platforms()) {
+            drawPlatform(g, platform);
+        }
+        g.dispose();
+        return stage;
     }
 
     private static void drawBackdrop(Graphics2D g, Level level) {
@@ -183,7 +223,8 @@ final class PixelArt {
     }
 
     private static String score(Game game) {
-        return String.format(Locale.ROOT, "%05d", game.score);
+        String value = Integer.toString(game.score);
+        return "0".repeat(Math.max(0, 5 - value.length())) + value;
     }
 
     private static void drawPlatform(Graphics2D g, Platform platform) {
@@ -217,14 +258,21 @@ final class PixelArt {
         fill(g, color, x, y - 1, 1, 3);
     }
 
-    private static void drawSweeper(Graphics2D g, int x, int y, int tick) {
-        fill(g, BLACK, x - 5, y - 7, 11, 7);
-        fill(g, MID, x - 5, y - 7, 11, 1);
-        fill(g, BRIGHT, x - 6, y - 6, 13, 4);
-        fill(g, BLACK, x - 3, y - 5, 7, 2);
-        fill(g, WHITE, x - 2 + (tick / 5) % 5, y - 5, 1, 2);
-        fill(g, WHITE, x - 4, y - 2, 2, 2);
-        fill(g, WHITE, x + 3, y - 2, 2, 2);
+    private static void drawSweeper(Graphics2D g, Sweeper sweeper, double tick) {
+        double x = sweeper.x(tick);
+        int eye = sweeper.x(tick + 0.25) >= x ? 2 : -2;
+        int tread = (int) (x / 2) % 2;
+        Graphics2D robot = (Graphics2D) g.create();
+        robot.translate(x, sweeper.y());
+        fill(robot, BLACK, -5, -7, 11, 7);
+        fill(robot, MID, -5, -7, 11, 1);
+        fill(robot, BRIGHT, -6, -6, 13, 4);
+        fill(robot, BLACK, -3, -5, 7, 2);
+        fill(robot, WHITE, eye, -5, 1, 2);
+        fill(robot, MID, -5, -2, 11, 2);
+        fill(robot, WHITE, -4 + tread, -2, 2, 2);
+        fill(robot, WHITE, 2 + tread, -2, 2, 2);
+        robot.dispose();
     }
 
     private static void drawVent(Graphics2D g, Vent vent, int tick) {
@@ -253,14 +301,30 @@ final class PixelArt {
         }
     }
 
-    private static void drawRunner(Graphics2D g, Game game) {
-        boolean alternate = (game.tick / 5) % 2 == 0;
+    private static void drawRunner(Graphics2D g, Game game, double progress) {
+        Graphics2D runner = (Graphics2D) g.create();
+        runner.translate(game.previousX + (game.x - game.previousX) * progress,
+                game.previousFeet + (game.feet - game.previousFeet) * progress);
         if (game.ladder != null) {
-            sprite(g, CLIMBER, (int) game.x - 5, (int) game.feet - 12, WHITE, alternate, 1);
+            boolean alternate = (int) (game.animationDistance / 4) % 2 == 0;
+            sprite(runner, CLIMBER, -5, -12, WHITE, alternate, 1);
         } else {
-            String[] pose = (!game.grounded || (game.walking && alternate)) ? STRIDE : RUNNER;
-            sprite(g, pose, (int) game.x - 5, (int) game.feet - 12, WHITE, game.facing < 0, 1);
+            sprite(runner, runnerPose(game), -5, -12, WHITE, game.facing < 0, 1);
         }
+        runner.dispose();
+    }
+
+    private static String[] runnerPose(Game game) {
+        if (!game.grounded) {
+            return game.isFalling() ? FALL : JUMP;
+        }
+        if (game.landingTicks > 0) {
+            return LAND;
+        }
+        if (game.walking) {
+            return WALK[(int) (game.animationDistance / 5) % WALK.length];
+        }
+        return RUNNER;
     }
 
     private static void drawCard(Graphics2D g, String heading, String title, int size,
@@ -316,7 +380,7 @@ final class PixelArt {
                 continue;
             }
             for (int row = 0; row < 7; row++) {
-                int pixels = Integer.parseInt(FONT[glyph], 2 * row, 2 * row + 2, 16);
+                int pixels = FONT[glyph][row];
                 for (int column = 0; column < 5; column++) {
                     if ((pixels & (16 >> column)) != 0) {
                         g.fillRect(x + (index * 6 + column) * scale, y + row * scale, scale, scale);
@@ -324,6 +388,16 @@ final class PixelArt {
                 }
             }
         }
+    }
+
+    private static int[][] decodeFont(String... glyphs) {
+        int[][] rows = new int[glyphs.length][7];
+        for (int glyph = 0; glyph < glyphs.length; glyph++) {
+            for (int row = 0; row < 7; row++) {
+                rows[glyph][row] = Integer.parseInt(glyphs[glyph], 2 * row, 2 * row + 2, 16);
+            }
+        }
+        return rows;
     }
 
     private static void fill(Graphics2D g, Color color, int x, int y, int width, int height) {

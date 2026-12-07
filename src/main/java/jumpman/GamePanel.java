@@ -7,9 +7,8 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
-import java.awt.image.BufferedImage;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.LinkedHashSet;
+import java.util.SequencedSet;
 import javax.swing.AbstractAction;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
@@ -19,11 +18,11 @@ final class GamePanel extends JPanel {
     private static final long STEP_NS = 1_000_000_000L / 60;
 
     private final Game game = new Game();
-    private final Set<Integer> pressed = new HashSet<>();
-    private final BufferedImage frame = new BufferedImage(Game.WIDTH, Game.HEIGHT, BufferedImage.TYPE_INT_RGB);
+    private final SequencedSet<Integer> pressed = new LinkedHashSet<>();
     private final Timer timer = new Timer(8, event -> update());
     private long nextTick;
     private boolean jumpRequested;
+    private double renderProgress = 1.0;
 
     GamePanel() {
         setBackground(Color.BLACK);
@@ -50,17 +49,26 @@ final class GamePanel extends JPanel {
         // Limit catch-up after the window or JVM has stalled.
         nextTick = Math.max(nextTick, now - 4 * STEP_NS);
         while (nextTick <= now) {
-            int horizontal = direction(KeyEvent.VK_RIGHT, KeyEvent.VK_D) - direction(KeyEvent.VK_LEFT, KeyEvent.VK_A);
-            int vertical = direction(KeyEvent.VK_DOWN, KeyEvent.VK_S) - direction(KeyEvent.VK_UP, KeyEvent.VK_W);
+            int horizontal = direction(KeyEvent.VK_LEFT, KeyEvent.VK_A, KeyEvent.VK_RIGHT, KeyEvent.VK_D);
+            int vertical = direction(KeyEvent.VK_UP, KeyEvent.VK_W, KeyEvent.VK_DOWN, KeyEvent.VK_S);
             game.step(new Game.Input(horizontal, vertical, jumpRequested));
             jumpRequested = false;
             nextTick += STEP_NS;
         }
+        renderProgress = Math.clamp(1.0 - (nextTick - now) / (double) STEP_NS, 0.0, 1.0);
         repaint();
     }
 
-    private int direction(int arrow, int letter) {
-        return pressed.contains(arrow) || pressed.contains(letter) ? 1 : 0;
+    private int direction(int negativeArrow, int negativeLetter, int positiveArrow, int positiveLetter) {
+        for (int key : pressed.reversed()) {
+            if (key == negativeArrow || key == negativeLetter) {
+                return -1;
+            }
+            if (key == positiveArrow || key == positiveLetter) {
+                return 1;
+            }
+        }
+        return 0;
     }
 
     private void bind(int... keys) {
@@ -100,7 +108,10 @@ final class GamePanel extends JPanel {
                 }
                 jumpRequested = false;
             }
-            case KeyEvent.VK_R -> game.start();
+            case KeyEvent.VK_R -> {
+                jumpRequested = false;
+                game.start();
+            }
             case KeyEvent.VK_SPACE -> jumpRequested = game.screen == Game.Screen.PLAYING;
             default -> { }
         }
@@ -109,16 +120,17 @@ final class GamePanel extends JPanel {
     @Override
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
-        Graphics2D art = frame.createGraphics();
-        PixelArt.draw(art, game);
-        art.dispose();
-
         int scale = Math.max(1, Math.min(getWidth() / Game.WIDTH, getHeight() / Game.HEIGHT));
         int width = scale * Game.WIDTH;
         int height = scale * Game.HEIGHT;
         Graphics2D pixels = (Graphics2D) graphics.create();
+        pixels.translate((getWidth() - width) / 2, (getHeight() - height) / 2);
+        pixels.scale(scale, scale);
+        pixels.clipRect(0, 0, Game.WIDTH, Game.HEIGHT);
+        pixels.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        pixels.drawImage(frame, (getWidth() - width) / 2, (getHeight() - height) / 2, width, height, null);
+        double progress = game.screen == Game.Screen.PLAYING ? renderProgress : 1.0;
+        PixelArt.draw(pixels, game, progress);
         pixels.dispose();
     }
 }

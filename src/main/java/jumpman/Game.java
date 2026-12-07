@@ -12,10 +12,17 @@ final class Game {
     static final int HEIGHT = 224;
     private static final List<Level> LEVELS = List.of(Level.SIGNAL_TOWER, Level.RELAY_WORKS, Level.STEAM_SHAFT);
 
-    private static final double SPEED = 1.65;
-    private static final double GRAVITY = 0.21;
-    private static final double JUMP_SPEED = 3.50;
-    private static final double CLIMB_SPEED = 1.25;
+    private static final double RUN_SPEED = 1.95;
+    private static final double GROUND_ACCELERATION = 0.78;
+    private static final double GROUND_BRAKE = 1.15;
+    private static final double AIR_ACCELERATION = 0.68;
+    private static final double RISE_GRAVITY = 0.26;
+    private static final double FALL_GRAVITY = 0.32;
+    private static final double JUMP_SPEED = 3.90;
+    private static final double CLIMB_SPEED = 1.45;
+    private static final int LADDER_REACH = 8;
+    private static final int JUMP_BUFFER_TICKS = 6;
+    private static final int COYOTE_TICKS = 4;
     private static final int HALF_WIDTH = 4;
     private static final int PLAYER_HEIGHT = 12;
 
@@ -28,15 +35,22 @@ final class Game {
     Screen screen = Screen.TITLE;
     double x;
     double feet;
+    double previousX;
+    double previousFeet;
+    double animationDistance;
     int facing;
     int tick;
     int lives = 3;
     int chipCount;
     int score;
     int invincible;
+    int landingTicks;
     boolean walking;
     boolean grounded;
     Ladder ladder;
+    private int jumpBuffer;
+    private int coyoteTime;
+    private double runSpeed;
     private double fallSpeed;
 
     Game() {
@@ -81,6 +95,9 @@ final class Game {
 
     void pause() {
         if (screen == Screen.PLAYING) {
+            jumpBuffer = 0;
+            previousX = x;
+            previousFeet = feet;
             screen = Screen.PAUSED;
         }
     }
@@ -95,18 +112,29 @@ final class Game {
         if (screen != Screen.PLAYING) {
             return;
         }
+        previousX = x;
+        previousFeet = feet;
         tick++;
         if (invincible > 0) {
             invincible--;
         }
+        if (landingTicks > 0) {
+            landingTicks--;
+        }
+        if (input.jump) {
+            jumpBuffer = JUMP_BUFFER_TICKS;
+        }
 
-        if (ladder == null && grounded && input.vertical != 0) {
+        if (ladder == null && grounded && input.vertical != 0 && jumpBuffer == 0) {
             attachToLadder(input.vertical);
         }
         if (ladder != null) {
             climb(input.vertical);
         } else {
-            move(input);
+            move(input.horizontal);
+        }
+        if (jumpBuffer > 0) {
+            jumpBuffer--;
         }
 
         if (feet > HEIGHT) {
@@ -150,12 +178,20 @@ final class Game {
         return collected[index];
     }
 
+    boolean isFalling() {
+        return fallSpeed > 0;
+    }
+
     private void attachToLadder(int direction) {
         for (Ladder candidate : level().ladders()) {
             int entryY = direction < 0 ? candidate.bottom() : candidate.top();
-            if (feet == entryY && Math.abs(x - candidate.x()) <= 6) {
+            if (feet == entryY && Math.abs(x - candidate.x()) <= LADDER_REACH) {
                 ladder = candidate;
                 x = ladder.x();
+                runSpeed = 0;
+                coyoteTime = 0;
+                landingTicks = 0;
+                animationDistance = 0;
                 grounded = false;
                 return;
             }
@@ -163,8 +199,9 @@ final class Game {
     }
 
     private void climb(int direction) {
-        walking = direction != 0;
+        walking = false;
         feet = Math.clamp(feet + direction * CLIMB_SPEED, ladder.top(), ladder.bottom());
+        animationDistance += Math.abs(feet - previousFeet);
         if (feet == ladder.top() || feet == ladder.bottom()) {
             grounded = true;
             fallSpeed = 0;
@@ -172,14 +209,29 @@ final class Game {
         }
     }
 
-    private void move(Input input) {
-        walking = input.horizontal != 0;
+    private void move(int horizontal) {
+        double target = horizontal * RUN_SPEED;
+        double groundAcceleration = horizontal == 0 ? GROUND_BRAKE : GROUND_ACCELERATION;
+        double acceleration = grounded ? groundAcceleration : AIR_ACCELERATION;
+        runSpeed += Math.clamp(target - runSpeed, -acceleration, acceleration);
+        x = Math.clamp(x + runSpeed, 9.0, WIDTH - 9.0);
+        double distance = Math.abs(x - previousX);
+        walking = distance > 0.01;
         if (walking) {
-            facing = input.horizontal;
+            facing = runSpeed < 0 ? -1 : 1;
         }
-        x = Math.clamp(x + input.horizontal * SPEED, 9.0, WIDTH - 9.0);
-        if (grounded && input.jump) {
+
+        if (grounded) {
+            // Give a jump pressed just after walking off a ledge a few ticks of grace.
+            coyoteTime = COYOTE_TICKS;
+        }
+        if (jumpBuffer > 0 && coyoteTime > 0) {
             fallSpeed = -JUMP_SPEED;
+            jumpBuffer = 0;
+            coyoteTime = 0;
+            landingTicks = 0;
+        } else if (!grounded && coyoteTime > 0) {
+            coyoteTime--;
         }
 
         double nextFeet = feet + fallSpeed;
@@ -189,14 +241,19 @@ final class Game {
             for (Platform platform : level().platforms().reversed()) {
                 if (feet <= platform.y() && nextFeet >= platform.y() && platform.supports(x, HALF_WIDTH)) {
                     feet = platform.y();
+                    if (fallSpeed > 1.0) {
+                        landingTicks = 4;
+                        animationDistance = 0;
+                    }
                     fallSpeed = 0;
                     grounded = true;
+                    animationDistance += distance;
                     return;
                 }
             }
         }
         feet = nextFeet;
-        fallSpeed += GRAVITY;
+        fallSpeed += isFalling() ? FALL_GRAVITY : RISE_GRAVITY;
     }
 
     private boolean touches(double center, int top, int bottom, int halfWidth) {
@@ -209,16 +266,23 @@ final class Game {
             screen = Screen.GAME_OVER;
         } else {
             respawn();
-            invincible = 100;
+            invincible = 78;
         }
     }
 
     private void respawn() {
         x = level().spawnX();
         feet = level().platforms().getFirst().y();
+        previousX = x;
+        previousFeet = feet;
         facing = 1;
         ladder = null;
+        runSpeed = 0;
         fallSpeed = 0;
+        jumpBuffer = 0;
+        coyoteTime = 0;
+        landingTicks = 0;
+        animationDistance = 0;
         grounded = true;
         walking = false;
     }

@@ -11,27 +11,29 @@ record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platf
                     new Platform(14, 274, 106), new Platform(151, 306, 67)),
             List.of(new Ladder(274, 145, 184), new Ladder(68, 106, 145), new Ladder(236, 67, 106)),
             List.of(new Chip(211, 176), new Chip(118, 137), new Chip(174, 98)),
-            List.of(new Sweeper(104, 234, 184, 0.79, 45), new Sweeper(128, 232, 145, 0.90, 67),
-                    new Sweeper(91, 196, 106, 0.84, 23), new Sweeper(248, 270, 67, 0.61, 6)),
+            List.of(new Sweeper(104, 234, 184, 1.12, 45), new Sweeper(128, 232, 145, 1.18, 67),
+                    new Sweeper(91, 196, 106, 1.20, 23), new Sweeper(248, 270, 67, 0.94, 6)),
             List.of());
 
     static final Level RELAY_WORKS = new Level(
             "RELAY WORKS", 28, 214, 67,
-            List.of(new Platform(14, 306, 184), new Platform(32, 137, 145), new Platform(167, 306, 145),
-                    new Platform(14, 125, 106), new Platform(152, 287, 106), new Platform(14, 230, 67)),
+            List.of(new Platform(14, 306, 184), new Platform(32, 133, 145), new Platform(167, 306, 145),
+                    new Platform(14, 125, 106), new Platform(158, 287, 106), new Platform(14, 230, 67)),
             List.of(new Ladder(80, 145, 184), new Ladder(269, 106, 145), new Ladder(48, 67, 106)),
             List.of(new Chip(64, 176), new Chip(208, 137), new Chip(104, 98), new Chip(192, 59)),
-            List.of(new Sweeper(114, 233, 184, 0.86, 34), new Sweeper(207, 246, 145, 0.87, 12),
-                    new Sweeper(178, 234, 106, 0.91, 31), new Sweeper(106, 172, 67, 0.96, 17)),
+            List.of(new Sweeper(114, 233, 184, 1.12, 34), new Sweeper(205, 246, 145, 1.30, 12),
+                    new Sweeper(178, 234, 106, 1.30, 31), new Sweeper(76, 99, 106, 1.05, 5),
+                    new Sweeper(106, 172, 67, 1.30, 17)),
             List.of());
 
     static final Level STEAM_SHAFT = new Level(
             "STEAM SHAFT", 28, 293, 68,
             List.of(new Platform(14, 306, 184), new Platform(85, 306, 142),
-                    new Platform(14, 144, 100), new Platform(170, 270, 100), new Platform(205, 306, 68)),
+                    new Platform(14, 144, 100), new Platform(177, 270, 100), new Platform(205, 306, 68)),
             List.of(new Ladder(248, 142, 184), new Ladder(105, 100, 142), new Ladder(246, 68, 100)),
             List.of(new Chip(123, 176), new Chip(138, 134), new Chip(187, 92), new Chip(286, 60)),
-            List.of(new Sweeper(156, 206, 184, 0.93, 18), new Sweeper(208, 226, 100, 0.88, 8)),
+            List.of(new Sweeper(156, 206, 184, 1.30, 18), new Sweeper(205, 226, 142, 1.32, 7),
+                    new Sweeper(208, 228, 100, 1.18, 8)),
             List.of(new Vent(92, 184, 6), new Vent(172, 142, 54), new Vent(269, 68, 90)));
 
     record Platform(int left, int right, int y) {
@@ -44,7 +46,7 @@ record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platf
     record Chip(int x, int y) {}
 
     record Sweeper(int left, int right, int y, double speed, int offset) {
-        double x(int tick) {
+        double x(double tick) {
             int range = right - left;
             double distance = (offset + tick * speed) % (2 * range);
             return left + range - Math.abs(range - distance);
@@ -54,9 +56,9 @@ record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platf
     record Vent(int x, int y, int offset) {
         static final int HALF_WIDTH = 8;
         static final int STEAM_HEIGHT = 34;
-        private static final int CYCLE_TICKS = 180;
-        private static final int WARNING_START = 108;
-        private static final int ACTIVE_START = 138;
+        private static final int CYCLE_TICKS = 160;
+        private static final int WARNING_START = 88;
+        private static final int ACTIVE_START = 115;
 
         enum Phase { IDLE, WARNING, ACTIVE }
 

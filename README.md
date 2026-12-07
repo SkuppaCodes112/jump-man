@@ -4,8 +4,8 @@ Jump Man is a black-and-white arcade platformer for Windows with a 16-bit-era pi
 
 ## Install and play
 
-1. [Download the Windows x64 installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1.2/Jump-Man-0.1.2-Windows-x64.exe). Java is included.
-2. Open **Jump-Man-0.1.2-Windows-x64.exe** and follow the setup prompts.
+1. [Download the Windows x64 installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1.3/Jump-Man-0.1.3-Windows-x64.exe). Java is included.
+2. Open **Jump-Man-0.1.3-Windows-x64.exe** and follow the setup prompts.
 3. Open **Jump Man** from the Windows Start menu and press **Enter** to start.
 
 Collect three chips and reach the antenna in Signal Tower. Press **Enter** on the level-clear screen to start Relay Works, where you’ll jump across gaps and collect four chips.
@@ -65,13 +65,13 @@ Then build the installer. It bundles the game and its Java runtime.
 
 ## Make your first change
 
-Open `Game.java` and try changing `JUMP_SPEED` from `3.50` to `3.65`. Run the game again and jump over the first robot to feel the difference. `Level.java` holds the layouts and patrol routes. `Game.java` handles scoring and collision rules. `PixelArt.java` draws the sprites and the screen. `GamePanel.java` handles keyboard input and updates the game.
+Open `Game.java` and try changing `JUMP_SPEED` from `3.90` to `3.80`. Run the game again and jump over the first robot to feel the difference. `Level.java` holds the layouts and patrol routes. `Game.java` handles scoring and collision rules. `PixelArt.java` draws the sprites and the screen. `GamePanel.java` handles keyboard input and updates the game.
 
 After editing, review and save your change in Git. Run `git push` once your GitHub repository is connected.
 
 ```powershell
 git diff
 git add src/main/java/jumpman/Game.java
-git commit -m "Make Jump Man jump higher"
+git commit -m "Adjust Jump Man jump height"
 git push
 ```
