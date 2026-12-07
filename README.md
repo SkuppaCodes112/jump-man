@@ -25,6 +25,10 @@ Clear Relay Works to reach Steam Shaft. When a vent gives a warning puff, wait f
 | Enter | Start, continue to the next level, resume, or play again |
 | R | Restart |
 
+### Radio portal preview
+
+![Skupps tunes to 13.7 FM and tumbles into a portal that opens above the radio](docs/skupps-radio-portal.gif)
+
 ### Gameplay preview
 
 ![Jump Man v0.1.3 gameplay showing the runner jump over patrol robots, climb ladders, and cross Steam Shaft](docs/jump-man-v0.1.3-gameplay.gif)
