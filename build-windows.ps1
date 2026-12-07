@@ -10,12 +10,13 @@ $javac = (Get-Command javac.exe -CommandType Application | Select-Object -First 
 $jdkBin = Split-Path -Parent $javac
 $jar = Join-Path $jdkBin 'jar.exe'
 $jpackage = Join-Path $jdkBin 'jpackage.exe'
+$appName = 'SKUPPS JUMP !'
 $version = ([xml](Get-Content -LiteralPath (Join-Path $PSScriptRoot 'pom.xml') -Raw)).project.version
 $sources = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src/main/java') -Recurse -Filter '*.java' -File |
     Select-Object -ExpandProperty FullName)
 
 $output = Join-Path $PSScriptRoot 'build/windows'
-if (Test-Path -LiteralPath (Join-Path $output 'Jump Man')) {
+if (Test-Path -LiteralPath $output) {
     $output = Join-Path $output (Get-Date -Format 'yyyyMMdd-HHmmssfff')
 }
 $null = New-Item -ItemType Directory -Path $output -Force
@@ -35,18 +36,20 @@ try {
     & $jar --create --file (Join-Path $inputDir 'jump-man.jar') --main-class jumpman.Main -C $classes .
     if ($LASTEXITCODE -ne 0) { throw 'JAR creation failed.' }
 
-    & $jpackage --type app-image --name 'Jump Man' --app-version $version --dest $packages `
+    & $jpackage --type app-image --name $appName --app-version $version --dest $packages `
         --input $inputDir --main-jar 'jump-man.jar' --add-modules java.desktop
     if ($LASTEXITCODE -ne 0) { throw 'Windows launcher packaging failed.' }
 
-    $appImage = Join-Path $packages 'Jump Man'
+    $appImage = Join-Path $packages $appName
     Copy-Item -LiteralPath $appImage -Destination $output -Recurse
-    Write-Output (Join-Path $output 'Jump Man/Jump Man.exe')
+    Write-Output (Join-Path (Join-Path $output $appName) "$appName.exe")
     if ($Installer) {
-        & $jpackage --type exe --name 'Jump Man' --app-version $version --dest $packages `
-            --app-image $appImage --win-per-user-install --win-menu --win-shortcut
+        # Match the upgrade code of the Windows releases packaged as Jump Man.
+        & $jpackage --type exe --name $appName --app-version $version --dest $packages `
+            --app-image $appImage --win-per-user-install --win-menu --win-shortcut `
+            --win-upgrade-uuid 'beee8bb3-f223-319d-9139-25cdf6ebaba0'
         if ($LASTEXITCODE -ne 0) { throw 'Windows installer packaging failed. Check that WiX is on PATH.' }
-        $installerName = "Jump Man-$version.exe"
+        $installerName = "$appName-$version.exe"
         Copy-Item -LiteralPath (Join-Path $packages $installerName) -Destination $output
         Write-Output (Join-Path $output $installerName)
     }

@@ -8,6 +8,7 @@ import jumpman.Level.Sweeper;
 import jumpman.Level.Vent;
 
 final class Game {
+    static final String TITLE = "SKUPPS JUMP !";
     static final int WIDTH = 320;
     static final int HEIGHT = 224;
     private static final List<Level> LEVELS = List.of(Level.SIGNAL_TOWER, Level.RELAY_WORKS, Level.STEAM_SHAFT);
@@ -25,14 +26,18 @@ final class Game {
     private static final int COYOTE_TICKS = 4;
     private static final int HALF_WIDTH = 4;
     private static final int PLAYER_HEIGHT = 12;
+    private static final int INTRO_PANEL_TICKS = 250;
 
-    enum Screen { TITLE, PLAYING, PAUSED, LEVEL_CLEAR, CLEARED, GAME_OVER }
+    enum Screen { TITLE, INTRO, PLAYING, PAUSED, LEVEL_CLEAR, CLEARED, GAME_OVER }
+    enum IntroScene { TUNING, PORTAL, ON_AIR }
 
     record Input(int horizontal, int vertical, boolean jump) {}
 
     private int levelIndex;
     private boolean[] collected;
     Screen screen = Screen.TITLE;
+    IntroScene introScene = IntroScene.TUNING;
+    int sceneTick;
     double x;
     double feet;
     double previousX;
@@ -67,6 +72,21 @@ final class Game {
 
     Level nextLevel() {
         return LEVELS.get(levelIndex + 1);
+    }
+
+    void beginIntro() {
+        introScene = IntroScene.TUNING;
+        sceneTick = 0;
+        screen = Screen.INTRO;
+    }
+
+    void advanceIntro() {
+        sceneTick = 0;
+        switch (introScene) {
+            case TUNING -> introScene = IntroScene.PORTAL;
+            case PORTAL -> introScene = IntroScene.ON_AIR;
+            case ON_AIR -> start();
+        }
     }
 
     void start() {
@@ -109,6 +129,13 @@ final class Game {
     }
 
     void step(Input input) {
+        if (screen == Screen.TITLE || screen == Screen.INTRO) {
+            sceneTick++;
+            if (screen == Screen.INTRO && sceneTick >= INTRO_PANEL_TICKS) {
+                advanceIntro();
+            }
+            return;
+        }
         if (screen != Screen.PLAYING) {
             return;
         }

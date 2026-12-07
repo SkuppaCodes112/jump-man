@@ -1,12 +1,14 @@
-# Jump Man
+# SKUPPS JUMP !
 
-Jump Man is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. Climb Signal Tower, Relay Works, and Steam Shaft. Jump over patrol robots and collect every chip to activate each antenna. You have three lives for the run, and your remaining lives and score carry across levels.
+SKUPPS JUMP ! is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. Climb Signal Tower, Relay Works, and Steam Shaft. Jump over patrol robots and collect every chip to activate each antenna. You have three lives for the run, and your remaining lives and score carry across levels.
 
 ## Install and play
 
-1. [Download the Windows x64 installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1.3/Jump-Man-0.1.3-Windows-x64.exe). Java is included.
-2. Open **Jump-Man-0.1.3-Windows-x64.exe** and follow the setup prompts.
-3. Open **Jump Man** from the Windows Start menu and press **Enter** to start.
+1. [Download the v0.1.5 Windows x64 installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1.5/SKUPPS-JUMP-0.1.5-Windows-x64.exe). Java is included.
+2. Open **SKUPPS-JUMP-0.1.5-Windows-x64.exe** and follow the setup prompts.
+3. Open **SKUPPS JUMP !** from the Windows Start menu and press **Enter** to watch the intro. Press **Esc** to skip it.
+
+Skupps tunes to 13.7 FM looking for jazz and gets pulled through a portal into the radio. Collect signal chips and reach the antennas to tune your way home.
 
 Collect three chips and reach the antenna in Signal Tower. Press **Enter** on the level-clear screen to start Relay Works, where you’ll jump across gaps and collect four chips.
 
@@ -42,7 +44,7 @@ Clear Relay Works to reach Steam Shaft. When a vent gives a warning puff, wait f
 1. Choose **File → Open**, select `pom.xml`, and open it as a project.
 2. Set **Project SDK** to JDK 21 or later under **File → Project Structure → Project**. Temurin 25 works with this project.
 3. Open `src/main/java/jumpman/Main.java` and click the green triangle next to `main`.
-4. Press **Enter** in the game window.
+4. Press **Enter** to watch Skupps tune to 13.7 FM and get pulled into the radio. Use **Enter** or **Space** to advance, or press **Esc** to skip to the game.
 
 ## Build a Windows executable
 
@@ -52,7 +54,7 @@ Open PowerShell in the project folder. Use a Windows JDK with `javac`, `jar`, an
 .\build-windows.ps1
 ```
 
-The script prints the location of `Jump Man.exe`. The first build goes in `build/windows/Jump Man/`. Later builds use timestamped folders under `build/windows/`. Keep the whole `Jump Man` folder together when moving or sharing the game. It contains the bundled Java runtime.
+The script prints the location of `SKUPPS JUMP !.exe`. The first build goes in `build/windows/SKUPPS JUMP !/`. Later builds use timestamped folders under `build/windows/`. Keep the whole `SKUPPS JUMP !` folder together when moving or sharing the game. It contains the bundled Java runtime.
 
 To build a single installer file as well, put [WiX](https://docs.firegiant.com/wix/using-wix/) on `PATH`. If you use WiX 5, install its Util extension once. The commands below show the setup tested with WiX 5.0.2.
 

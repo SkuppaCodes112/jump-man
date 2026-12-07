@@ -15,11 +15,16 @@ public final class Main {
 
     private static void openWindow() {
         GamePanel game = new GamePanel();
-        JFrame window = new JFrame("Jump Man");
+        JFrame window = new JFrame(Game.TITLE);
         window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         window.setContentPane(game);
         window.setIconImage(PixelArt.icon());
         window.addWindowFocusListener(new WindowAdapter() {
+            @Override
+            public void windowGainedFocus(WindowEvent event) {
+                game.restoreFocus();
+            }
+
             @Override
             public void windowLostFocus(WindowEvent event) {
                 game.pauseOnFocusLoss();

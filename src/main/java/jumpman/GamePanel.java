@@ -21,6 +21,7 @@ final class GamePanel extends JPanel {
     private final SequencedSet<Integer> pressed = new LinkedHashSet<>();
     private final Timer timer = new Timer(8, event -> update());
     private long nextTick;
+    private boolean windowFocused = true;
     private boolean jumpRequested;
     private double renderProgress = 1.0;
 
@@ -38,10 +39,15 @@ final class GamePanel extends JPanel {
     }
 
     void pauseOnFocusLoss() {
+        windowFocused = false;
         pressed.clear();
         jumpRequested = false;
         game.pause();
         repaint();
+    }
+
+    void restoreFocus() {
+        windowFocused = true;
     }
 
     private void update() {
@@ -49,9 +55,11 @@ final class GamePanel extends JPanel {
         // Limit catch-up after the window or JVM has stalled.
         nextTick = Math.max(nextTick, now - 4 * STEP_NS);
         while (nextTick <= now) {
-            int horizontal = direction(KeyEvent.VK_LEFT, KeyEvent.VK_A, KeyEvent.VK_RIGHT, KeyEvent.VK_D);
-            int vertical = direction(KeyEvent.VK_UP, KeyEvent.VK_W, KeyEvent.VK_DOWN, KeyEvent.VK_S);
-            game.step(new Game.Input(horizontal, vertical, jumpRequested));
+            if (windowFocused) {
+                int horizontal = direction(KeyEvent.VK_LEFT, KeyEvent.VK_A, KeyEvent.VK_RIGHT, KeyEvent.VK_D);
+                int vertical = direction(KeyEvent.VK_UP, KeyEvent.VK_W, KeyEvent.VK_DOWN, KeyEvent.VK_S);
+                game.step(new Game.Input(horizontal, vertical, jumpRequested));
+            }
             jumpRequested = false;
             nextTick += STEP_NS;
         }
@@ -94,14 +102,18 @@ final class GamePanel extends JPanel {
         switch (key) {
             case KeyEvent.VK_ENTER -> {
                 switch (game.screen) {
-                    case TITLE, CLEARED, GAME_OVER -> game.start();
+                    case TITLE -> game.beginIntro();
+                    case INTRO -> game.advanceIntro();
+                    case CLEARED, GAME_OVER -> game.start();
                     case LEVEL_CLEAR -> game.continueToNextLevel();
                     case PAUSED -> game.resume();
                     case PLAYING -> { }
                 }
             }
             case KeyEvent.VK_ESCAPE, KeyEvent.VK_P -> {
-                if (game.screen == Game.Screen.PAUSED) {
+                if (game.screen == Game.Screen.INTRO && key == KeyEvent.VK_ESCAPE) {
+                    game.start();
+                } else if (game.screen == Game.Screen.PAUSED) {
                     game.resume();
                 } else {
                     game.pause();
@@ -112,7 +124,13 @@ final class GamePanel extends JPanel {
                 jumpRequested = false;
                 game.start();
             }
-            case KeyEvent.VK_SPACE -> jumpRequested = game.screen == Game.Screen.PLAYING;
+            case KeyEvent.VK_SPACE -> {
+                if (game.screen == Game.Screen.INTRO) {
+                    game.advanceIntro();
+                } else {
+                    jumpRequested = game.screen == Game.Screen.PLAYING;
+                }
+            }
             default -> { }
         }
     }
