@@ -14,7 +14,8 @@ final class Game {
     static final int WIDTH = 320;
     static final int HEIGHT = 224;
     private static final List<Level> LEVELS = List.of(
-            Level.SIGNAL_TOWER, Level.RELAY_WORKS, Level.STEAM_SHAFT, Level.STATIC_YARD, Level.ECHO_CORE);
+            Level.SIGNAL_TOWER, Level.RELAY_WORKS, Level.STEAM_SHAFT, Level.STATIC_YARD, Level.ECHO_CORE,
+            Level.DEAD_AIR);
 
     private static final double RUN_SPEED = 1.95;
     private static final double GROUND_ACCELERATION = 0.78;
@@ -35,7 +36,7 @@ final class Game {
     enum Screen { TITLE, INTRO, PLAYING, PAUSED, LEVEL_CLEAR, CLEARED, GAME_OVER }
     enum IntroScene { TUNING, PORTAL, ON_AIR }
 
-    record Input(int horizontal, int vertical, boolean jump) {}
+    record Input(int horizontal, int vertical, boolean jump, boolean fire) {}
 
     private int levelIndex;
     private boolean[] collected;
@@ -58,6 +59,7 @@ final class Game {
     boolean walking;
     boolean grounded;
     Ladder ladder;
+    LaserCombat combat;
     private int jumpBuffer;
     private int coyoteTime;
     private double runSpeed;
@@ -113,6 +115,7 @@ final class Game {
     private void resetLevel() {
         collected = new boolean[level().chips().size()];
         dropStartedAt = new int[level().platforms().size()];
+        combat = level().armory() == null ? null : new LaserCombat(level().armory());
         chipCount = 0;
         tick = 0;
         invincible = 0;
@@ -183,6 +186,11 @@ final class Game {
                 chipCount++;
                 score += 100;
             }
+        }
+
+        if (combat != null && combat.step(this, input.fire)) {
+            loseLife();
+            return;
         }
 
         if (invincible == 0) {
@@ -312,11 +320,11 @@ final class Game {
         fallSpeed += isFalling() ? FALL_GRAVITY : RISE_GRAVITY;
     }
 
-    private boolean touches(double center, int top, int bottom, double halfWidth) {
+    boolean touches(double center, double top, double bottom, double halfWidth) {
         return Math.abs(x - center) < HALF_WIDTH + halfWidth && feet > top && feet - PLAYER_HEIGHT < bottom;
     }
 
-    private boolean touchesDeckHazard(double center, int deckY, int height, double halfWidth) {
+    boolean touchesDeckHazard(double center, int deckY, int height, double halfWidth) {
         return feet <= deckY && touches(center, deckY - height, deckY, halfWidth);
     }
 
@@ -332,6 +340,9 @@ final class Game {
 
     private void respawn() {
         Arrays.fill(dropStartedAt, 0);
+        if (combat != null) {
+            combat.clearFire(tick);
+        }
         x = level().spawnX();
         feet = level().platforms().getFirst().y();
         previousX = x;

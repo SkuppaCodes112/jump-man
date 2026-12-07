@@ -1,11 +1,11 @@
 # SKUPPS JUMP !
 
-SKUPPS JUMP ! is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. The playtest has five levels, from Signal Tower to Echo Core. Jump over patrol robots and collect every chip to activate each antenna. You have three lives for the run, and your remaining lives and score carry across levels.
+SKUPPS JUMP ! is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. The playtest has six levels, from Signal Tower to Dead Air. Jump over patrol robots and collect every chip to activate each antenna. You have three lives for the run, and your remaining lives and score carry across levels.
 
 ## Install and play
 
-1. [Download the five-level Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1.6-playtest/SKUPPS-JUMP-0.1.6-Playtest-Windows-x64.exe). Java is included.
-2. Open **SKUPPS-JUMP-0.1.6-Playtest-Windows-x64.exe** and follow the setup prompts.
+1. [Download the v0.1.7 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1.7-playtest/SKUPPS-JUMP-0.1.7-Playtest-Windows-x64.exe). Java is included.
+2. Open **SKUPPS-JUMP-0.1.7-Playtest-Windows-x64.exe** and follow the setup prompts.
 3. Open **SKUPPS JUMP !** from the Windows Start menu and press **Enter** to watch the intro. Press **Esc** to skip it.
 
 Skupps tunes to 13.7 FM looking for jazz and gets pulled through a portal into the radio. Collect signal chips and reach the antennas to tune your way home.
@@ -16,6 +16,8 @@ Clear Relay Works to reach Steam Shaft. When a vent gives a warning puff, wait f
 
 Static Yard adds spikes and cracked platforms. Jump over the spikes and move off a cracked platform before it drops. Echo Core gives you less time on its cracked platform and combines it with steam and faster patrols.
 
+Press **Enter** after clearing Echo Core to reach **Dead Air**, level 6. Grab the laser near the entrance and tap or hold **X** to fire in the direction Skupps faces. Sentries take two hits. Watch for the lights above each sentry, then jump its shot. Dead Air also has faster-collapsing platforms, more spikes, and six chips to find before the antenna opens.
+
 ### Controls
 
 | Key | Action |
@@ -23,6 +25,7 @@ Static Yard adds spikes and cracked platforms. Jump over the spikes and move off
 | Left / Right or A / D | Move |
 | Up / Down or W / S | Climb at a ladder |
 | Space | Jump |
+| X | Fire the laser in Dead Air |
 | Esc or P | Pause or resume |
 | Enter | Start, continue to the next level, resume, or play again |
 | R | Restart |
@@ -30,8 +33,6 @@ Static Yard adds spikes and cracked platforms. Jump over the spikes and move off
 ### Static Yard playtest
 
 ![Skupps jumps over spikes, then leaves a cracked platform as it falls in Static Yard](docs/skupps-static-yard-playtest.gif)
-
-[Try the five-level playtest](https://github.com/SkuppaCodes112/jump-man/releases/tag/v0.1.6-playtest)
 
 ### Radio portal preview
 

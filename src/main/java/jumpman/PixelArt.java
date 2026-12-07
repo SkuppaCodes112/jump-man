@@ -77,6 +77,9 @@ final class PixelArt {
         for (Sweeper sweeper : level.sweepers()) {
             drawSweeper(playfield, sweeper, renderTick);
         }
+        if (game.combat != null) {
+            drawCombat(playfield, game.combat, game.tick, progress);
+        }
         if (game.invincible == 0 || game.invincible % 12 < 7) {
             SkuppsArt.drawRunner(playfield, game, progress);
         }
@@ -89,7 +92,9 @@ final class PixelArt {
             case LEVEL_CLEAR -> {
                 Level next = game.nextLevel();
                 String hint = "SCORE " + score(game);
-                if (!next.spikes().isEmpty()) {
+                if (next.armory() != null) {
+                    hint = "GRAB THE LASER / HOLD X TO FIRE";
+                } else if (!next.spikes().isEmpty()) {
                     hint = "CRACKED DECKS DROP / JUMP SPIKES";
                 } else if (!next.vents().isEmpty()) {
                     hint = "WAIT FOR THE STEAM TO STOP";
@@ -143,6 +148,8 @@ final class PixelArt {
             drawSwitchyard(g);
         } else if (level == Level.ECHO_CORE) {
             drawEchoCore(g);
+        } else if (level == Level.DEAD_AIR) {
+            drawDeadAir(g);
         } else {
             drawTowerBeams(g);
         }
@@ -212,6 +219,17 @@ final class PixelArt {
         g.drawRect(20, 39, 279, 146);
     }
 
+    private static void drawDeadAir(Graphics2D g) {
+        for (int x : new int[]{36, 124, 212}) {
+            g.drawRect(x, 37, 71, 151);
+            for (int y : new int[]{52, 91, 130, 169}) {
+                g.drawRoundRect(x + 5, y - 10, 61, 20, 4, 4);
+                g.drawPolyline(new int[]{x + 10, x + 23, x + 30, x + 39, x + 47, x + 61},
+                        new int[]{y, y, y - 5, y + 5, y, y}, 6);
+            }
+        }
+    }
+
     private static void drawHud(Graphics2D g, Game game) {
         text(g, Game.TITLE, 12, 6, 1, WHITE);
         text(g, game.levelNumber() + " / " + game.level().name(), 12, 17, 1, BRIGHT);
@@ -226,7 +244,12 @@ final class PixelArt {
         fill(g, DIM, 0, 28, Game.WIDTH, 1);
         fill(g, DIM, 0, 199, Game.WIDTH, 1);
         text(g, "ARROWS MOVE / CLIMB", 12, 208, 1, BRIGHT);
-        text(g, "SPACE JUMP", 151, 208, 1, BRIGHT);
+        if (game.combat == null) {
+            text(g, "SPACE JUMP", 151, 208, 1, BRIGHT);
+        } else {
+            text(g, "SPACE JUMP", 137, 208, 1, BRIGHT);
+            text(g, "X FIRE", 207, 208, 1, game.combat.armed ? WHITE : MID);
+        }
         text(g, "ESC PAUSE", 254, 208, 1, BRIGHT);
     }
 
@@ -317,6 +340,76 @@ final class PixelArt {
         fill(robot, WHITE, -4 + tread, -2, 2, 2);
         fill(robot, WHITE, 2 + tread, -2, 2, 2);
         robot.dispose();
+    }
+
+    private static void drawCombat(Graphics2D g, LaserCombat combat, int tick, double progress) {
+        if (!combat.armed) {
+            int x = combat.armory.x();
+            int y = combat.armory.y();
+            text(g, "LASER", x - 14, y - 21, 1, WHITE);
+            fill(g, MID, x - 6, y - 3, 13, 3);
+            drawLaserGun(g, x - 4, y - 10 - tick / 12 % 2, 1, false);
+        }
+        for (LaserCombat.Sentry sentry : combat.sentries) {
+            drawSentry(g, sentry, tick);
+        }
+        for (LaserCombat.Bolt bolt : combat.bolts) {
+            int x = (int) Math.round(bolt.previousX + (bolt.x - bolt.previousX) * progress);
+            int y = (int) Math.round(bolt.y);
+            if (bolt.playerShot) {
+                fill(g, MID, x - 3, y - 1, 7, 3);
+                fill(g, WHITE, x - 3, y, 7, 1);
+            } else {
+                fill(g, BLACK, x - 4, y - 2, 9, 5);
+                fill(g, WHITE, x - 3, y - 1, 7, 3);
+                fill(g, DIM, x - bolt.direction * 2, y, 2, 1);
+            }
+        }
+    }
+
+    private static void drawSentry(Graphics2D g, LaserCombat.Sentry sentry, int tick) {
+        int x = sentry.x();
+        int y = sentry.y();
+        fill(g, MID, x - 6, y - 2, 13, 2);
+        if (sentry.health == 0) {
+            fill(g, DIM, x - 4, y - 4, 8, 2);
+            if (tick - sentry.hitAt < 7) {
+                fill(g, WHITE, x - 2, y - 9, 4, 2);
+                fill(g, BRIGHT, x - 5, y - 7, 2, 1);
+                fill(g, BRIGHT, x + 4, y - 10, 2, 1);
+            }
+            return;
+        }
+
+        Color shell = tick - sentry.hitAt < 4 ? WHITE : BRIGHT;
+        fill(g, shell, x - 5, y - 11, 11, 9);
+        fill(g, BLACK, x - 4, y - 9, 9, 6);
+        int barrelX = x + sentry.facing * 6;
+        fill(g, BRIGHT, barrelX - 2, y - LaserCombat.GUN_HEIGHT - 1, 5, 3);
+        if (sentry.fireAt != 0) {
+            int remaining = sentry.fireAt - tick;
+            fill(g, WHITE, barrelX - 2, y - LaserCombat.GUN_HEIGHT, 5, 1);
+            for (int i = 0; i < 3; i++) {
+                fill(g, remaining <= 6 * (3 - i) ? WHITE : MID, x - 4 + 3 * i, y - 15, 2, 2);
+            }
+        } else {
+            fill(g, WHITE, x + sentry.facing * 2, y - 8, 2, 2);
+        }
+    }
+
+    static void drawLaserGun(Graphics2D g, int x, int y, int facing, boolean flash) {
+        Graphics2D gun = (Graphics2D) g.create();
+        gun.translate(x, y);
+        gun.scale(facing, 1);
+        fill(gun, MID, 1, 1, 2, 3);
+        fill(gun, BLACK, 0, -2, 8, 4);
+        fill(gun, WHITE, 0, -1, 7, 2);
+        fill(gun, BRIGHT, 6, 1, 2, 1);
+        if (flash) {
+            fill(gun, WHITE, 9, -1, 3, 3);
+            fill(gun, BRIGHT, 10, -2, 1, 5);
+        }
+        gun.dispose();
     }
 
     private static void drawVent(Graphics2D g, Vent vent, int tick) {

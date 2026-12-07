@@ -4,7 +4,13 @@ import java.util.List;
 
 record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platforms,
              List<Ladder> ladders, List<Chip> chips, List<Sweeper> sweepers, List<Vent> vents,
-             List<Spikes> spikes) {
+             List<Spikes> spikes, Armory armory) {
+    private Level(String name, int spawnX, int exitX, int exitY, List<Platform> platforms,
+                  List<Ladder> ladders, List<Chip> chips, List<Sweeper> sweepers, List<Vent> vents,
+                  List<Spikes> spikes) {
+        this(name, spawnX, exitX, exitY, platforms, ladders, chips, sweepers, vents, spikes, null);
+    }
+
     // List platforms from the ground to the roof. Split decks use two platforms at the same height.
     static final Level SIGNAL_TOWER = new Level(
             "SIGNAL TOWER", 28, 291, 67,
@@ -60,6 +66,25 @@ record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platf
                     new Sweeper(147, 169, 67, 1.46, 3)),
             List.of(new Vent(216, 145, 61), new Vent(214, 67, 31), new Vent(110, 67, 103)),
             List.of(new Spikes(78, 100, 184), new Spikes(207, 224, 106), new Spikes(61, 80, 67)));
+
+    static final Level DEAD_AIR = new Level(
+            "DEAD AIR", 27, 38, 67,
+            List.of(new Platform(14, 306, 184), new Platform(20, 134, 145),
+                    new Platform(158, 194, 145, 27), new Platform(218, 306, 145),
+                    new Platform(20, 110, 106), new Platform(134, 172, 106, 23),
+                    new Platform(197, 306, 106), new Platform(23, 306, 67)),
+            List.of(new Ladder(279, 145, 184), new Ladder(54, 106, 145), new Ladder(282, 67, 106)),
+            List.of(new Chip(151, 174), new Chip(176, 135), new Chip(38, 135),
+                    new Chip(154, 96), new Chip(246, 96), new Chip(124, 57)),
+            List.of(new Sweeper(77, 97, 106, 1.49, 8)),
+            List.of(new Vent(164, 67, 57)),
+            List.of(new Spikes(104, 124, 184), new Spikes(240, 260, 145),
+                    new Spikes(214, 233, 106), new Spikes(211, 233, 67)),
+            new Armory(54, 184, List.of(new Sentry(226, 184, -1, 86), new Sentry(91, 145, 1, 78),
+                    new Sentry(264, 106, -1, 71), new Sentry(88, 67, 1, 64))));
+
+    record Armory(int x, int y, List<Sentry> sentries) {}
+    record Sentry(int x, int y, int facing, int cooldown) {}
 
     record Platform(int left, int right, int y, int dropDelay) {
         Platform(int left, int right, int y) {

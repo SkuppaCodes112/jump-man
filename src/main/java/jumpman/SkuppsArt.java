@@ -63,6 +63,10 @@ final class SkuppsArt {
             draw(runner, BACK, CLIMB, -WIDTH / 2, -HEIGHT, 1, alternate);
         } else {
             draw(runner, FACE, pose(game), -WIDTH / 2, -HEIGHT, 1, game.facing < 0);
+            if (game.combat != null && game.combat.armed) {
+                PixelArt.drawLaserGun(runner, game.facing * 3, -LaserCombat.GUN_HEIGHT, game.facing,
+                        game.combat.justFired(game.tick));
+            }
         }
         runner.dispose();
     }

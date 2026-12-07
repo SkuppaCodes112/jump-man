@@ -23,6 +23,7 @@ final class GamePanel extends JPanel {
     private long nextTick;
     private boolean windowFocused = true;
     private boolean jumpRequested;
+    private boolean fireRequested;
     private double renderProgress = 1.0;
 
     GamePanel() {
@@ -30,7 +31,7 @@ final class GamePanel extends JPanel {
         setPreferredSize(new Dimension(Game.WIDTH * 3, Game.HEIGHT * 3));
         bind(KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_UP, KeyEvent.VK_DOWN,
                 KeyEvent.VK_A, KeyEvent.VK_D, KeyEvent.VK_W, KeyEvent.VK_S,
-                KeyEvent.VK_SPACE, KeyEvent.VK_ENTER, KeyEvent.VK_ESCAPE, KeyEvent.VK_P, KeyEvent.VK_R);
+                KeyEvent.VK_SPACE, KeyEvent.VK_X, KeyEvent.VK_ENTER, KeyEvent.VK_ESCAPE, KeyEvent.VK_P, KeyEvent.VK_R);
     }
 
     void startLoop() {
@@ -42,6 +43,7 @@ final class GamePanel extends JPanel {
         windowFocused = false;
         pressed.clear();
         jumpRequested = false;
+        fireRequested = false;
         game.pause();
         repaint();
     }
@@ -58,9 +60,11 @@ final class GamePanel extends JPanel {
             if (windowFocused) {
                 int horizontal = direction(KeyEvent.VK_LEFT, KeyEvent.VK_A, KeyEvent.VK_RIGHT, KeyEvent.VK_D);
                 int vertical = direction(KeyEvent.VK_UP, KeyEvent.VK_W, KeyEvent.VK_DOWN, KeyEvent.VK_S);
-                game.step(new Game.Input(horizontal, vertical, jumpRequested));
+                boolean fire = fireRequested || pressed.contains(KeyEvent.VK_X);
+                game.step(new Game.Input(horizontal, vertical, jumpRequested, fire));
             }
             jumpRequested = false;
+            fireRequested = false;
             nextTick += STEP_NS;
         }
         renderProgress = Math.clamp(1.0 - (nextTick - now) / (double) STEP_NS, 0.0, 1.0);
@@ -119,9 +123,11 @@ final class GamePanel extends JPanel {
                     game.pause();
                 }
                 jumpRequested = false;
+                fireRequested = false;
             }
             case KeyEvent.VK_R -> {
                 jumpRequested = false;
+                fireRequested = false;
                 game.start();
             }
             case KeyEvent.VK_SPACE -> {
@@ -131,6 +137,7 @@ final class GamePanel extends JPanel {
                     jumpRequested = game.screen == Game.Screen.PLAYING;
                 }
             }
+            case KeyEvent.VK_X -> fireRequested = game.screen == Game.Screen.PLAYING;
             default -> { }
         }
     }
