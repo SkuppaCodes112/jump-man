@@ -25,6 +25,12 @@ Clear Relay Works to reach Steam Shaft. When a vent gives a warning puff, wait f
 | Enter | Start, continue to the next level, resume, or play again |
 | R | Restart |
 
+### Signal Press playtest
+
+![Skupps gets hit by a crusher in Signal Press and tumbles as the screen fades to black](docs/skupps-signal-press-crusher.gif)
+
+[Try the seven-level playtest](https://github.com/SkuppaCodes112/jump-man/releases/tag/v0.1.8-playtest)
+
 ### Static Yard playtest
 
 ![Skupps jumps over spikes, then leaves a cracked platform as it falls in Static Yard](docs/skupps-static-yard-playtest.gif)
