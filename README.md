@@ -1,11 +1,11 @@
 # SKUPPS JUMP !
 
-SKUPPS JUMP ! is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. The playtest has six levels, from Signal Tower to Dead Air. Jump over patrol robots and collect every chip to activate each antenna. You have three lives for the run, and your remaining lives and score carry across levels.
+SKUPPS JUMP ! is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. The playtest has seven levels, from Signal Tower to Signal Press. Jump over patrol robots and collect every chip to activate each antenna. You have three lives for the run, and your remaining lives and score carry across levels.
 
 ## Install and play
 
-1. [Download the v0.1.7 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1.7-playtest/SKUPPS-JUMP-0.1.7-Playtest-Windows-x64.exe). Java is included.
-2. Open **SKUPPS-JUMP-0.1.7-Playtest-Windows-x64.exe** and follow the setup prompts.
+1. [Download the v0.1.8 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1.8-playtest/SKUPPS-JUMP-0.1.8-Playtest-Windows-x64.exe). Java is included.
+2. Open **SKUPPS-JUMP-0.1.8-Playtest-Windows-x64.exe** and follow the setup prompts.
 3. Open **SKUPPS JUMP !** from the Windows Start menu and press **Enter** to watch the intro. Press **Esc** to skip it.
 
 Skupps tunes to 13.7 FM looking for jazz and gets pulled through a portal into the radio. Collect signal chips and reach the antennas to tune your way home.
@@ -18,6 +18,10 @@ Static Yard adds spikes and cracked platforms. Jump over the spikes and move off
 
 Press **Enter** after clearing Echo Core to reach **Dead Air**, level 6. Grab the laser near the entrance and tap or hold **X** to fire in the direction Skupps faces. Sentries take two hits. Watch for the lights above each sentry, then jump its shot. Dead Air also has faster-collapsing platforms, more spikes, and six chips to find before the antenna opens.
 
+Press **Enter** after Dead Air to reach **Signal Press**, level 7. Skupps keeps his laser. Crushers flash before slamming down and can block shots from either side. Wait for them to lift, then run underneath. Tighter jumps, quicker sentries, and seven chips stand between you and the final antenna.
+
+When Skupps loses a life, he tumbles and the screen fades to black before he respawns or the Game Over screen appears.
+
 ### Controls
 
 | Key | Action |
@@ -25,7 +29,7 @@ Press **Enter** after clearing Echo Core to reach **Dead Air**, level 6. Grab th
 | Left / Right or A / D | Move |
 | Up / Down or W / S | Climb at a ladder |
 | Space | Jump |
-| X | Fire the laser in Dead Air |
+| X | Fire once Skupps has the laser |
 | Esc or P | Pause or resume |
 | Enter | Start, continue to the next level, resume, or play again |
 | R | Restart |

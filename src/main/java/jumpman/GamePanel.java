@@ -111,7 +111,7 @@ final class GamePanel extends JPanel {
                     case CLEARED, GAME_OVER -> game.start();
                     case LEVEL_CLEAR -> game.continueToNextLevel();
                     case PAUSED -> game.resume();
-                    case PLAYING -> { }
+                    case PLAYING, DYING -> { }
                 }
             }
             case KeyEvent.VK_ESCAPE, KeyEvent.VK_P -> {

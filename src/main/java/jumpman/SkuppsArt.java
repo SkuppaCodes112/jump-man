@@ -27,6 +27,10 @@ final class SkuppsArt {
         "...GGGGG.....", "..GWGWWGG....", ".GWGWWGWGG...", ".WGWGWGWGWW..",
         "..GGGGGGGG...", "..GDDDDDDG...", "...DDDDDD...."
     };
+    private static final String[] STUNNED = {
+        "...GGGGG.....", "..GWGWWGG....", ".GWGWWGWGG...", ".WGWGWGWGWW..",
+        "..WWKWKWWW...", "..WWWWWWWWW..", "...WWWKKWG..."
+    };
     private static final String[] STAND = {
         "..DDDDDGD....", "..GDDDGGG....", "...GGGGG.....", "...GG.GG.....", "..WWW.WWW...."
     };
@@ -69,6 +73,31 @@ final class SkuppsArt {
             }
         }
         runner.dispose();
+    }
+
+    static void drawKnockout(Graphics2D g, Game game) {
+        int age = game.knockoutTick;
+        int fall = Math.min(age, 20);
+        int direction = -game.facing;
+        int origin = (int) Math.round(game.x);
+        int baseline = Math.min((int) Math.round(game.feet), 197);
+        int hop = fall * (20 - fall) / 11;
+        Graphics2D runner = (Graphics2D) g.create();
+        runner.translate(origin + direction * fall / 2, baseline - HEIGHT / 2 - hop);
+        runner.rotate(direction * (fall / 5) * Math.PI / 8);
+        draw(runner, STUNNED, FALL, -WIDTH / 2, -HEIGHT / 2, 1, game.facing < 0);
+        runner.dispose();
+
+        if (age < 18) {
+            Color spark = age < 9 ? WHITE : MID;
+            drawImpactStar(g, origin + 8 + age / 3, baseline - 14 - age / 2, spark);
+            drawImpactStar(g, origin - 7 - age / 3, baseline - 10 - age / 3, spark);
+        }
+    }
+
+    private static void drawImpactStar(Graphics2D g, int x, int y, Color color) {
+        PixelArt.fill(g, color, x - 1, y, 3, 1);
+        PixelArt.fill(g, color, x, y - 1, 1, 3);
     }
 
     private static String[] pose(Game game) {

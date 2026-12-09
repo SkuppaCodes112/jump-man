@@ -3,6 +3,7 @@ package jumpman;
 import java.util.Arrays;
 import java.util.List;
 import jumpman.Level.Chip;
+import jumpman.Level.Crusher;
 import jumpman.Level.Ladder;
 import jumpman.Level.Platform;
 import jumpman.Level.Spikes;
@@ -13,9 +14,10 @@ final class Game {
     static final String TITLE = "SKUPPS JUMP !";
     static final int WIDTH = 320;
     static final int HEIGHT = 224;
+    static final int KNOCKOUT_TICKS = 44;
     private static final List<Level> LEVELS = List.of(
             Level.SIGNAL_TOWER, Level.RELAY_WORKS, Level.STEAM_SHAFT, Level.STATIC_YARD, Level.ECHO_CORE,
-            Level.DEAD_AIR);
+            Level.DEAD_AIR, Level.SIGNAL_PRESS);
 
     private static final double RUN_SPEED = 1.95;
     private static final double GROUND_ACCELERATION = 0.78;
@@ -33,7 +35,7 @@ final class Game {
     private static final int INTRO_PANEL_TICKS = 250;
     private static final int PLATFORM_REBUILD_TICKS = 145;
 
-    enum Screen { TITLE, INTRO, PLAYING, PAUSED, LEVEL_CLEAR, CLEARED, GAME_OVER }
+    enum Screen { TITLE, INTRO, PLAYING, DYING, PAUSED, LEVEL_CLEAR, CLEARED, GAME_OVER }
     enum IntroScene { TUNING, PORTAL, ON_AIR }
 
     record Input(int horizontal, int vertical, boolean jump, boolean fire) {}
@@ -44,6 +46,7 @@ final class Game {
     Screen screen = Screen.TITLE;
     IntroScene introScene = IntroScene.TUNING;
     int sceneTick;
+    int knockoutTick;
     double x;
     double feet;
     double previousX;
@@ -106,8 +109,12 @@ final class Game {
 
     void continueToNextLevel() {
         if (screen == Screen.LEVEL_CLEAR) {
+            boolean carryLaser = combat != null && combat.armed;
             levelIndex++;
             resetLevel();
+            if (combat != null) {
+                combat.armed = carryLaser;
+            }
             screen = Screen.PLAYING;
         }
     }
@@ -118,6 +125,7 @@ final class Game {
         combat = level().armory() == null ? null : new LaserCombat(level().armory());
         chipCount = 0;
         tick = 0;
+        knockoutTick = 0;
         invincible = 0;
         respawn();
     }
@@ -142,6 +150,12 @@ final class Game {
             sceneTick++;
             if (screen == Screen.INTRO && sceneTick >= INTRO_PANEL_TICKS) {
                 advanceIntro();
+            }
+            return;
+        }
+        if (screen == Screen.DYING) {
+            if (++knockoutTick == KNOCKOUT_TICKS) {
+                finishKnockout();
             }
             return;
         }
@@ -210,6 +224,13 @@ final class Game {
             for (Spikes spikes : level.spikes()) {
                 double halfWidth = (spikes.right() - spikes.left()) / 2.0;
                 if (touchesDeckHazard(spikes.left() + halfWidth, spikes.y(), Spikes.HEIGHT, halfWidth)) {
+                    loseLife();
+                    return;
+                }
+            }
+            for (Crusher crusher : level.crushers()) {
+                if (feet <= crusher.floor()
+                        && touches(crusher.x(), crusher.top(), crusher.bottom(tick), Crusher.HALF_WIDTH)) {
                     loseLife();
                     return;
                 }
@@ -330,11 +351,17 @@ final class Game {
 
     private void loseLife() {
         lives--;
+        knockoutTick = 0;
+        screen = Screen.DYING;
+    }
+
+    private void finishKnockout() {
         if (lives == 0) {
             screen = Screen.GAME_OVER;
         } else {
             respawn();
             invincible = 78;
+            screen = Screen.PLAYING;
         }
     }
 

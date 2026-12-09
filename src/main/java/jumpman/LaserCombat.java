@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import jumpman.Level.Armory;
+import jumpman.Level.Crusher;
 
 final class LaserCombat {
     static final int GUN_HEIGHT = 6;
@@ -36,7 +37,7 @@ final class LaserCombat {
         for (Iterator<Bolt> shots = bolts.iterator(); shots.hasNext();) {
             Bolt shot = shots.next();
             shot.advance();
-            if (shot.playerShot && hitSentry(game, shot)) {
+            if (blockedByCrusher(game, shot) || (shot.playerShot && hitSentry(game, shot))) {
                 shots.remove();
             } else if (!shot.playerShot && game.invincible == 0
                     && game.touches(shot.sweepCenter(), shot.y - 1, shot.y + 1, shot.sweepHalfWidth())) {
@@ -54,6 +55,16 @@ final class LaserCombat {
                     return true;
                 }
                 aimOrFire(game, sentry);
+            }
+        }
+        return false;
+    }
+
+    private boolean blockedByCrusher(Game game, Bolt shot) {
+        for (Crusher crusher : game.level().crushers()) {
+            if (shot.y + 1 > crusher.top() && shot.y - 1 < crusher.bottom(game.tick)
+                    && Math.abs(crusher.x() - shot.sweepCenter()) < Crusher.HALF_WIDTH + shot.sweepHalfWidth()) {
+                return true;
             }
         }
         return false;

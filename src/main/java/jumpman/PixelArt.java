@@ -1,11 +1,13 @@
 package jumpman;
 
+import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import jumpman.Level.Chip;
+import jumpman.Level.Crusher;
 import jumpman.Level.Ladder;
 import jumpman.Level.Platform;
 import jumpman.Level.Spikes;
@@ -20,6 +22,8 @@ final class PixelArt {
     static final Color DIM = new Color(50, 50, 50);
     static final Color SHADOW = new Color(25, 25, 25);
     private static final Map<Level, BufferedImage> STAGES = new IdentityHashMap<>();
+    private static final int KNOCKOUT_FADE_START = 19;
+    private static final int KNOCKOUT_BLACK_AT = Game.KNOCKOUT_TICKS - 8;
 
     private static final String GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-.!?";
     // Each hex pair encodes one row of a five-pixel-wide character.
@@ -64,6 +68,9 @@ final class PixelArt {
         for (Vent vent : level.vents()) {
             drawVent(playfield, vent, game.tick);
         }
+        for (Crusher crusher : level.crushers()) {
+            drawCrusher(playfield, crusher, game.tick);
+        }
         drawAntenna(playfield, level.exitX(), level.exitY(), game.chipCount == level.chips().size());
 
         for (int i = 0; i < level.chips().size(); i++) {
@@ -80,19 +87,24 @@ final class PixelArt {
         if (game.combat != null) {
             drawCombat(playfield, game.combat, game.tick, progress);
         }
-        if (game.invincible == 0 || game.invincible % 12 < 7) {
+        if (game.screen == Game.Screen.DYING) {
+            SkuppsArt.drawKnockout(playfield, game);
+        } else if (game.invincible == 0 || game.invincible % 12 < 7) {
             SkuppsArt.drawRunner(playfield, game, progress);
         }
         playfield.dispose();
         drawHud(g, game);
 
         switch (game.screen) {
+            case DYING -> drawKnockoutFade(g, game.knockoutTick);
             case PAUSED -> drawCard(g, level.name(), "PAUSED", 3,
                     "R TO RESTART", "", "ENTER TO RESUME");
             case LEVEL_CLEAR -> {
                 Level next = game.nextLevel();
                 String hint = "SCORE " + score(game);
-                if (next.armory() != null) {
+                if (!next.crushers().isEmpty()) {
+                    hint = "WAIT FOR CRUSHERS TO RISE";
+                } else if (next.armory() != null) {
                     hint = "GRAB THE LASER / HOLD X TO FIRE";
                 } else if (!next.spikes().isEmpty()) {
                     hint = "CRACKED DECKS DROP / JUMP SPIKES";
@@ -106,6 +118,17 @@ final class PixelArt {
             case GAME_OVER -> drawCard(g, "SIGNAL LOST", "GAME OVER", 3,
                     "FINAL SCORE " + score(game), "", "ENTER TO RETRY");
             case TITLE, INTRO, PLAYING -> { }
+        }
+    }
+
+    private static void drawKnockoutFade(Graphics2D g, int tick) {
+        float darkness = Math.clamp((float) (tick - KNOCKOUT_FADE_START)
+                / (KNOCKOUT_BLACK_AT - KNOCKOUT_FADE_START), 0.0f, 1.0f);
+        if (darkness > 0) {
+            Graphics2D fade = (Graphics2D) g.create();
+            fade.setComposite(AlphaComposite.SrcOver.derive(darkness));
+            fill(fade, BLACK, 0, 0, Game.WIDTH, Game.HEIGHT);
+            fade.dispose();
         }
     }
 
@@ -150,6 +173,8 @@ final class PixelArt {
             drawEchoCore(g);
         } else if (level == Level.DEAD_AIR) {
             drawDeadAir(g);
+        } else if (level == Level.SIGNAL_PRESS) {
+            drawSignalPress(g);
         } else {
             drawTowerBeams(g);
         }
@@ -230,6 +255,18 @@ final class PixelArt {
         }
     }
 
+    private static void drawSignalPress(Graphics2D g) {
+        for (int x : new int[]{30, 106, 182, 258}) {
+            g.drawRect(x, 41, 31, 145);
+            g.drawLine(x + 5, 42, x + 5, 184);
+            g.drawLine(x + 26, 42, x + 26, 184);
+            for (int y = 49; y < 181; y += 14) {
+                g.drawLine(x + 7, y, x + 24, y);
+                g.drawLine(x + 7, y, x + 24, y + 9);
+            }
+        }
+    }
+
     private static void drawHud(Graphics2D g, Game game) {
         text(g, Game.TITLE, 12, 6, 1, WHITE);
         text(g, game.levelNumber() + " / " + game.level().name(), 12, 17, 1, BRIGHT);
@@ -304,6 +341,33 @@ final class PixelArt {
             int right = Math.min(x + 6, spikes.right());
             g.fillPolygon(new int[]{x, (x + right) / 2, right},
                     new int[]{floor, floor - Spikes.HEIGHT, floor}, 3);
+        }
+    }
+
+    private static void drawCrusher(Graphics2D g, Crusher crusher, int tick) {
+        int x = crusher.x();
+        int top = crusher.top();
+        int bottom = crusher.bottom(tick);
+        int width = Crusher.HALF_WIDTH * 2;
+        int left = x - Crusher.HALF_WIDTH;
+        int warning = crusher.warningAge(tick);
+        Color lamp = warning >= 0 && warning / 4 % 2 == 0 ? WHITE : MID;
+
+        fill(g, DIM, left - 3, top, 1, crusher.floor() - top);
+        fill(g, DIM, left + width + 2, top, 1, crusher.floor() - top);
+        fill(g, BLACK, left, top, width, bottom - top);
+        fill(g, BRIGHT, left, top, 2, bottom - top);
+        fill(g, MID, left + width - 2, top, 2, bottom - top);
+        for (int y = top + 5; y < bottom - 4; y += 4) {
+            fill(g, DIM, left + 3, y, width - 6, 1);
+        }
+        fill(g, WHITE, left, bottom - 2, width, 2);
+        fill(g, BRIGHT, left - 3, top - 1, width + 6, 3);
+        fill(g, lamp, left - 5, top + 3, 3, 3);
+        fill(g, lamp, left + width + 2, top + 3, 3, 3);
+        if (bottom == crusher.floor() && crusher.bottom(tick - 4) < bottom) {
+            fill(g, WHITE, left - 5, bottom - 3, 2, 1);
+            fill(g, WHITE, left + width + 3, bottom - 5, 2, 1);
         }
     }
 

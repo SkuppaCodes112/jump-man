@@ -4,11 +4,11 @@ import java.util.List;
 
 record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platforms,
              List<Ladder> ladders, List<Chip> chips, List<Sweeper> sweepers, List<Vent> vents,
-             List<Spikes> spikes, Armory armory) {
+             List<Spikes> spikes, Armory armory, List<Crusher> crushers) {
     private Level(String name, int spawnX, int exitX, int exitY, List<Platform> platforms,
                   List<Ladder> ladders, List<Chip> chips, List<Sweeper> sweepers, List<Vent> vents,
                   List<Spikes> spikes) {
-        this(name, spawnX, exitX, exitY, platforms, ladders, chips, sweepers, vents, spikes, null);
+        this(name, spawnX, exitX, exitY, platforms, ladders, chips, sweepers, vents, spikes, null, List.of());
     }
 
     // List platforms from the ground to the roof. Split decks use two platforms at the same height.
@@ -81,7 +81,24 @@ record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platf
             List.of(new Spikes(104, 124, 184), new Spikes(240, 260, 145),
                     new Spikes(214, 233, 106), new Spikes(211, 233, 67)),
             new Armory(54, 184, List.of(new Sentry(226, 184, -1, 86), new Sentry(91, 145, 1, 78),
-                    new Sentry(264, 106, -1, 71), new Sentry(88, 67, 1, 64))));
+                    new Sentry(264, 106, -1, 71), new Sentry(88, 67, 1, 64))), List.of());
+
+    static final Level SIGNAL_PRESS = new Level(
+            "SIGNAL PRESS", 29, 33, 67,
+            List.of(new Platform(14, 306, 184), new Platform(18, 117, 145),
+                    new Platform(144, 182, 145, 20), new Platform(206, 306, 145),
+                    new Platform(22, 126, 106), new Platform(152, 189, 106, 18),
+                    new Platform(214, 306, 106), new Platform(18, 306, 67)),
+            List.of(new Ladder(278, 145, 184), new Ladder(43, 106, 145), new Ladder(285, 67, 106)),
+            List.of(new Chip(172, 174), new Chip(293, 135), new Chip(161, 135), new Chip(32, 135),
+                    new Chip(170, 96), new Chip(257, 96), new Chip(108, 57)),
+            List.of(), List.of(),
+            List.of(new Spikes(124, 146, 184), new Spikes(58, 76, 145),
+                    new Spikes(83, 106, 106), new Spikes(240, 262, 67)),
+            new Armory(41, 184, List.of(new Sentry(225, 184, -1, 74), new Sentry(93, 145, 1, 67),
+                    new Sentry(274, 106, -1, 60), new Sentry(199, 67, -1, 56), new Sentry(72, 67, 1, 54))),
+            List.of(new Crusher(74, 184, 46), new Crusher(247, 145, 13),
+                    new Crusher(239, 106, 71), new Crusher(143, 67, 107)));
 
     record Armory(int x, int y, List<Sentry> sentries) {}
     record Sentry(int x, int y, int facing, int cooldown) {}
@@ -104,6 +121,44 @@ record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platf
     record Chip(int x, int y) {}
     record Spikes(int left, int right, int y) {
         static final int HEIGHT = 6;
+    }
+
+    record Crusher(int x, int floor, int offset) {
+        static final int HALF_WIDTH = 8;
+        private static final int CYCLE_TICKS = 140;
+        private static final int WARNING_START = 63;
+        private static final int DROP_START = 86;
+        private static final int DROP_END = 96;
+        private static final int LIFT_START = 122;
+        private static final int TRAVEL = 28;
+
+        int top() {
+            return floor - 35;
+        }
+
+        int warningAge(int tick) {
+            int elapsed = elapsed(tick);
+            return elapsed >= WARNING_START && elapsed < DROP_START ? elapsed - WARNING_START : -1;
+        }
+
+        int bottom(int tick) {
+            int elapsed = elapsed(tick);
+            int raised = floor - TRAVEL;
+            if (elapsed < DROP_START) {
+                return raised;
+            }
+            if (elapsed < DROP_END) {
+                return raised + TRAVEL * (elapsed - DROP_START) / (DROP_END - DROP_START);
+            }
+            if (elapsed < LIFT_START) {
+                return floor;
+            }
+            return floor - TRAVEL * (elapsed - LIFT_START) / (CYCLE_TICKS - LIFT_START);
+        }
+
+        private int elapsed(int tick) {
+            return Math.floorMod(tick + offset, CYCLE_TICKS);
+        }
     }
 
     record Sweeper(int left, int right, int y, double speed, int offset) {
