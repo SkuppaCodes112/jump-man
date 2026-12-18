@@ -18,7 +18,8 @@ final class Game {
     static final int KNOCKOUT_TICKS = 44;
     private static final List<Level> LEVELS = List.of(
             Level.SIGNAL_TOWER, Level.RELAY_WORKS, Level.STEAM_SHAFT, Level.STATIC_YARD, Level.ECHO_CORE,
-            Level.DEAD_AIR, Level.SIGNAL_PRESS, Level.EMBER_RELAY);
+            Level.DEAD_AIR, Level.SIGNAL_PRESS, Level.EMBER_RELAY, Level.CARRIER_BAY, Level.ANTENNA_KEEP,
+            Level.ANTENNA_ROOST);
 
     private static final double RUN_SPEED = 1.95;
     private static final double GROUND_ACCELERATION = 0.78;
@@ -37,7 +38,7 @@ final class Game {
     private static final int LEVEL_TITLE_TICKS = 96;
     private static final int PLATFORM_REBUILD_TICKS = 145;
 
-    enum Screen { TITLE, INTRO, LEVEL_TITLE, PLAYING, DYING, PAUSED, LEVEL_CLEAR, DRAGON_TEASER, CLEARED, GAME_OVER }
+    enum Screen { TITLE, INTRO, LEVEL_TITLE, PLAYING, DYING, PAUSED, LEVEL_CLEAR, DRAGON_TEASER, BRIDGE_COLLAPSE, CLEARED, GAME_OVER }
     enum IntroScene { TUNING, PORTAL, ON_AIR }
     enum DragonScene { TRANSMISSION, REVEAL, BRIDGE }
 
@@ -57,6 +58,10 @@ final class Game {
 
         String levelName() {
             return LEVELS.get(levelNumber - 1).name();
+        }
+
+        boolean bossArena() {
+            return LEVELS.get(levelNumber - 1) == Level.ANTENNA_ROOST;
         }
     }
 
@@ -84,10 +89,12 @@ final class Game {
     boolean grounded;
     Ladder ladder;
     LaserCombat combat;
+    DragonFight dragon;
     private int jumpBuffer;
     private int coyoteTime;
     private double runSpeed;
     private double fallSpeed;
+    private Platform riding;
 
     Game() {
         resetLevel();
@@ -204,10 +211,24 @@ final class Game {
         }
     }
 
+    boolean canPullBridgeSwitch() {
+        return dragon != null && screen == Screen.PLAYING && grounded && feet == DragonFight.FLOOR
+                && Math.abs(x - DragonFight.SWITCH_X) <= 9;
+    }
+
+    void pullBridgeSwitch() {
+        if (canPullBridgeSwitch()) {
+            score += 1_000;
+            sceneTick = 0;
+            screen = Screen.BRIDGE_COLLAPSE;
+        }
+    }
+
     private void resetLevel() {
         collected = new boolean[level().chips().size()];
         dropStartedAt = new int[level().platforms().size()];
         combat = level().armory() == null ? null : new LaserCombat(level().armory());
+        dragon = level() == Level.ANTENNA_ROOST ? new DragonFight() : null;
         chipCount = 0;
         tick = 0;
         knockoutTick = 0;
@@ -247,6 +268,12 @@ final class Game {
         if (screen == Screen.LEVEL_TITLE) {
             if (++sceneTick >= LEVEL_TITLE_TICKS) {
                 dismissLevelTitle();
+            }
+            return;
+        }
+        if (screen == Screen.BRIDGE_COLLAPSE) {
+            if (++sceneTick == DragonFight.COLLAPSE_TICKS) {
+                screen = Screen.CLEARED;
             }
             return;
         }
@@ -303,6 +330,10 @@ final class Game {
             loseLife();
             return;
         }
+        if (dragon != null && dragon.step(this)) {
+            loseLife();
+            return;
+        }
 
         if (invincible == 0) {
             for (Sweeper sweeper : level.sweepers()) {
@@ -340,7 +371,8 @@ final class Game {
             }
         }
 
-        if (chipCount == level.chips().size() && grounded && feet == level.exitY() && Math.abs(x - level.exitX()) <= 7) {
+        if (dragon == null && chipCount == level.chips().size() && grounded
+                && feet == level.exitY() && Math.abs(x - level.exitX()) <= 7) {
             score += 500;
             if (level == Level.EMBER_RELAY) {
                 dragonScene = DragonScene.TRANSMISSION;
@@ -371,6 +403,7 @@ final class Game {
             int entryY = direction < 0 ? candidate.bottom() : candidate.top();
             if (feet == entryY && Math.abs(x - candidate.x()) <= LADDER_REACH) {
                 ladder = candidate;
+                riding = null;
                 x = ladder.x();
                 runSpeed = 0;
                 coyoteTime = 0;
@@ -394,12 +427,17 @@ final class Game {
     }
 
     private void move(int horizontal) {
+        if (riding != null) {
+            x += riding.travelAt(tick) - riding.travelAt(tick - 1);
+            riding = null;
+        }
+        double carriedX = x;
         double target = horizontal * RUN_SPEED;
         double groundAcceleration = horizontal == 0 ? GROUND_BRAKE : GROUND_ACCELERATION;
         double acceleration = grounded ? groundAcceleration : AIR_ACCELERATION;
         runSpeed += Math.clamp(target - runSpeed, -acceleration, acceleration);
         x = Math.clamp(x + runSpeed, 9.0, WIDTH - 9.0);
-        double distance = Math.abs(x - previousX);
+        double distance = Math.abs(x - carriedX);
         walking = distance > 0.01;
         if (walking) {
             facing = runSpeed < 0 ? -1 : 1;
@@ -425,7 +463,7 @@ final class Game {
             List<Platform> platforms = level().platforms();
             for (int i = platforms.size() - 1; i >= 0; i--) {
                 Platform platform = platforms.get(i);
-                if (feet > platform.y() || nextFeet < platform.y() || !platform.supports(x, HALF_WIDTH)) {
+                if (feet > platform.y() || nextFeet < platform.y() || !platform.supports(x, HALF_WIDTH, tick)) {
                     continue;
                 }
                 int age = collapseAge(i);
@@ -442,6 +480,9 @@ final class Game {
                 }
                 fallSpeed = 0;
                 grounded = true;
+                if (platform.shuttle() != null) {
+                    riding = platform;
+                }
                 animationDistance += distance;
                 return;
             }
@@ -480,8 +521,12 @@ final class Game {
         if (lives == 0) {
             screen = Screen.GAME_OVER;
         } else {
+            if (dragon != null) {
+                dragon = new DragonFight();
+                tick = 0;
+            }
             respawn();
-            invincible = 78;
+            invincible = dragon == null ? 78 : 0;
             screen = Screen.PLAYING;
         }
     }
@@ -497,6 +542,7 @@ final class Game {
         previousFeet = feet;
         facing = 1;
         ladder = null;
+        riding = null;
         runSpeed = 0;
         fallSpeed = 0;
         jumpBuffer = 0;

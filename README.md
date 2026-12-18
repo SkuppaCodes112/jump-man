@@ -1,11 +1,11 @@
 # SKUPPS JUMP !
 
-SKUPPS JUMP ! is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. The playtest has eight levels, from Signal Tower to Ember Relay. Jump over patrol robots and collect every chip to activate each antenna. You have three lives for the run, and your remaining lives and score carry across levels.
+SKUPPS JUMP ! is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. The playtest has ten levels, from Signal Tower to Antenna Keep, followed by a boss fight against Kilohertz. Jump over patrol robots and collect every chip to activate each antenna. You have three lives for the run, and your remaining lives and score carry across levels.
 
 ## Install and play
 
-1. [Download the v0.2.0 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.2.0-playtest/SKUPPS-JUMP-0.2.0-Playtest-Windows-x64.exe). Java is included.
-2. Open **SKUPPS-JUMP-0.2.0-Playtest-Windows-x64.exe** and follow the setup prompts.
+1. [Download the v0.2.1 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.2.1-playtest/SKUPPS-JUMP-0.2.1-Playtest-Windows-x64.exe). Java is included.
+2. Open **SKUPPS-JUMP-0.2.1-Playtest-Windows-x64.exe** and follow the setup prompts.
 3. Open **SKUPPS JUMP !** from the Windows Start menu. Choose **New Game** and select a save slot, or choose **Continue** to load a checkpoint.
 
 Skupps tunes to 13.7 FM looking for jazz and gets pulled through a portal into the radio. Collect signal chips and reach the antennas to tune your way home.
@@ -24,6 +24,12 @@ When Skupps loses a life, he tumbles and the screen fades to black before he res
 
 Clear Signal Press and press **Enter** to reach **Ember Relay**, level 8. Keep using **X** to fire your laser. Watch for blinking drop markers. Falling embers leave a patch of fire on the deck, so wait for an opening before crossing. Reach the antenna with all eight chips to see a new cutscene introducing Kilohertz, the dragon waiting beyond level 10.
 
+Finish the dragon cutscene after Ember Relay and press **Enter** to reach **Carrier Bay**, level 9. Jump onto the shuttle platforms to cross the gaps and reach the chips along their rails. Carrier Bay combines nine chips and seven laser sentries with falling embers and a timed crusher.
+
+Clear Carrier Bay to reach **Antenna Keep**, level 10. Collect ten chips while facing eight fast sentries, a shuttle crossing, and a collapsing platform.
+
+After level 10, enter **Antenna Roost**. Kilohertz shrugs off laser shots. Jump his flames, run underneath when he leaps, and press **Enter** at the bridge switch on the far bank.
+
 Each stage opens with its level number and name. The title clears automatically, or you can skip it with **Enter**, **Space**, or **Esc**. In the dragon cutscene, **Enter** or **Space** advances the scene and **Esc** skips it.
 
 ### Saves and settings
@@ -41,7 +47,7 @@ Each stage opens with its level number and name. The title clears automatically,
 | Space | Jump |
 | X | Fire once Skupps has the laser |
 | Esc or P | Pause or resume |
-| Enter | Confirm a menu choice or continue to the next level |
+| Enter | Confirm a menu choice, continue to the next level, or pull the bridge switch |
 | F11 | Switch between windowed and fullscreen |
 | R | Restart the run |
 

@@ -125,20 +125,93 @@ record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platf
             List.of(new EmberDrop(260, 184, 56), new EmberDrop(222, 145, 19),
                     new EmberDrop(118, 106, 71), new EmberDrop(193, 67, 96)));
 
+    static final Level CARRIER_BAY = new Level(
+            "CARRIER BAY", 29, 30, 67,
+            List.of(new Platform(14, 306, 184),
+                    new Platform(19, 101, 145), new Platform(111, 141, 145, new Shuttle(67, 62, 16)),
+                    new Platform(218, 306, 145),
+                    new Platform(19, 114, 106), new Platform(125, 152, 106, new Shuttle(49, 52, 70)),
+                    new Platform(214, 306, 106), new Platform(18, 306, 67)),
+            List.of(new Ladder(282, 145, 184), new Ladder(43, 106, 145), new Ladder(285, 67, 106)),
+            List.of(new Chip(147, 174), new Chip(264, 174), new Chip(288, 135),
+                    new Chip(162, 135), new Chip(33, 135), new Chip(165, 96),
+                    new Chip(268, 96), new Chip(217, 57), new Chip(49, 57)),
+            List.of(), List.of(),
+            List.of(new Spikes(100, 123, 184), new Spikes(66, 84, 106), new Spikes(100, 122, 67)),
+            new Armory(42, 184, List.of(new Sentry(207, 184, -1, 55),
+                    new Sentry(251, 145, 1, 55), new Sentry(62, 145, 1, 53),
+                    new Sentry(100, 106, -1, 52), new Sentry(241, 106, -1, 50),
+                    new Sentry(239, 67, 1, 49), new Sentry(70, 67, 1, 46))),
+            List.of(new Crusher(191, 67, 44)),
+            List.of(new EmberDrop(167, 184, 56), new EmberDrop(265, 106, 77), new EmberDrop(151, 67, 23)));
+
+    static final Level ANTENNA_KEEP = new Level(
+            "ANTENNA KEEP", 290, 292, 67,
+            List.of(new Platform(14, 306, 184), new Platform(19, 104, 145),
+                    new Platform(130, 166, 145, 16), new Platform(195, 306, 145),
+                    new Platform(19, 116, 106), new Platform(123, 149, 106, new Shuttle(52, 48, 36)),
+                    new Platform(212, 306, 106), new Platform(18, 306, 67)),
+            List.of(new Ladder(43, 145, 184), new Ladder(279, 106, 145), new Ladder(42, 67, 106)),
+            List.of(new Chip(272, 174), new Chip(207, 174), new Chip(62, 174), new Chip(148, 135),
+                    new Chip(256, 135), new Chip(292, 96), new Chip(162, 96), new Chip(34, 96),
+                    new Chip(163, 57), new Chip(238, 57)),
+            List.of(), List.of(),
+            List.of(new Spikes(172, 194, 184), new Spikes(216, 236, 145),
+                    new Spikes(77, 96, 106), new Spikes(178, 200, 67)),
+            new Armory(278, 184, List.of(new Sentry(231, 184, 1, 49), new Sentry(90, 184, 1, 46),
+                    new Sentry(68, 145, -1, 49), new Sentry(267, 145, -1, 44),
+                    new Sentry(237, 106, 1, 46), new Sentry(58, 106, 1, 43),
+                    new Sentry(80, 67, -1, 43), new Sentry(268, 67, -1, 40))),
+            List.of(new Crusher(88, 145, 51), new Crusher(143, 67, 97)),
+            List.of(new EmberDrop(141, 184, 54), new EmberDrop(261, 106, 77), new EmberDrop(222, 67, 32)));
+
+    static final Platform ROOST_BRIDGE = new Platform(56, 266, DragonFight.FLOOR);
+    static final Level ANTENNA_ROOST = new Level(
+            "ANTENNA ROOST", 26, DragonFight.SWITCH_X, DragonFight.FLOOR,
+            List.of(new Platform(14, ROOST_BRIDGE.left(), DragonFight.FLOOR), ROOST_BRIDGE,
+                    new Platform(ROOST_BRIDGE.right(), 306, DragonFight.FLOOR)),
+            List.of(), List.of(), List.of(), List.of(), List.of(),
+            new Armory(39, DragonFight.FLOOR, List.of()), List.of(),
+            List.of(new EmberDrop(108, DragonFight.FLOOR, 58), new EmberDrop(247, DragonFight.FLOOR, 86)));
+
     record Armory(int x, int y, List<Sentry> sentries) {}
     record Sentry(int x, int y, int facing, int cooldown) {}
 
-    record Platform(int left, int right, int y, int dropDelay) {
+    record Platform(int left, int right, int y, int dropDelay, Shuttle shuttle) {
         Platform(int left, int right, int y) {
             this(left, right, y, 0);
+        }
+
+        Platform(int left, int right, int y, int dropDelay) {
+            this(left, right, y, dropDelay, null);
+        }
+
+        Platform(int left, int right, int y, Shuttle shuttle) {
+            this(left, right, y, 0, shuttle);
         }
 
         boolean canDrop() {
             return dropDelay > 0;
         }
 
-        boolean supports(double x, int halfWidth) {
-            return x + halfWidth > left && x - halfWidth < right;
+        double travelAt(double tick) {
+            return shuttle == null ? 0 : shuttle.travelAt(tick);
+        }
+
+        boolean supports(double x, int halfWidth, int tick) {
+            double travel = travelAt(tick);
+            return x + halfWidth > left + travel && x - halfWidth < right + travel;
+        }
+    }
+
+    record Shuttle(int distance, int travelTicks, int offset) {
+        private static final int HOLD_TICKS = 22;
+
+        double travelAt(double tick) {
+            int leg = HOLD_TICKS + travelTicks;
+            double elapsed = (tick + offset) % (2 * leg);
+            double progress = Math.clamp((elapsed % leg - HOLD_TICKS) / travelTicks, 0.0, 1.0);
+            return distance * (elapsed < leg ? progress : 1 - progress);
         }
     }
 

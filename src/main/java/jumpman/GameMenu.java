@@ -221,7 +221,8 @@ final class GameMenu {
         for (int index = 0; index < GameData.SLOTS; index++) {
             int slot = index;
             Game.Checkpoint save = data.loadSlot(slot);
-            String label = save == null ? "EMPTY" : "LV " + save.levelNumber() + "  " + save.levelName();
+            String label = save == null ? "EMPTY"
+                    : save.bossArena() ? "BOSS  " + save.levelName() : "LV " + save.levelNumber() + "  " + save.levelName();
             result.add(new Row("SLOT " + (slot + 1), label, () -> chooseSlot(slot, newGame)));
         }
         result.add(row("BACK", this::title));

@@ -37,7 +37,7 @@ final class LaserCombat {
         for (Iterator<Bolt> shots = bolts.iterator(); shots.hasNext();) {
             Bolt shot = shots.next();
             shot.advance();
-            if (blockedByCrusher(game, shot) || (shot.playerShot && hitSentry(game, shot))) {
+            if (blockedByCrusher(game, shot) || (shot.playerShot && hitsTarget(game, shot))) {
                 shots.remove();
             } else if (!shot.playerShot && game.invincible == 0
                     && game.touches(shot.sweepCenter(), shot.y - 1, shot.y + 1, shot.sweepHalfWidth())) {
@@ -58,6 +58,10 @@ final class LaserCombat {
             }
         }
         return false;
+    }
+
+    private boolean hitsTarget(Game game, Bolt shot) {
+        return game.dragon == null ? hitSentry(game, shot) : game.dragon.deflect(shot, game.tick);
     }
 
     private boolean blockedByCrusher(Game game, Bolt shot) {

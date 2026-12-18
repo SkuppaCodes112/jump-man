@@ -156,6 +156,8 @@ final class GamePanel extends JPanel {
         if (game.screen == Game.Screen.PLAYING) {
             if (key == KeyEvent.VK_ESCAPE || key == KeyEvent.VK_P) {
                 pauseGame();
+            } else if (key == KeyEvent.VK_ENTER) {
+                game.pullBridgeSwitch();
             } else {
                 Control action = data.action(key);
                 jumpRequested |= action == Control.JUMP;
@@ -171,7 +173,7 @@ final class GamePanel extends JPanel {
                     case DRAGON_TEASER -> game.advanceDragonTeaser();
                     case CLEARED, GAME_OVER -> returnToTitle();
                     case LEVEL_CLEAR -> continuePlaying();
-                    case TITLE, PAUSED, PLAYING, DYING -> { }
+                    case TITLE, PAUSED, PLAYING, DYING, BRIDGE_COLLAPSE -> { }
                 }
             }
             case KeyEvent.VK_ESCAPE -> {
@@ -180,7 +182,7 @@ final class GamePanel extends JPanel {
                     case DRAGON_TEASER -> game.finishLevel();
                     case LEVEL_TITLE -> game.dismissLevelTitle();
                     case CLEARED, GAME_OVER -> returnToTitle();
-                    case TITLE, PAUSED, PLAYING, DYING, LEVEL_CLEAR -> { }
+                    case TITLE, PAUSED, PLAYING, DYING, LEVEL_CLEAR, BRIDGE_COLLAPSE -> { }
                 }
             }
             default -> { }

@@ -70,10 +70,13 @@ final class PixelArt {
 
         Graphics2D playfield = (Graphics2D) g.create();
         playfield.clipRect(0, 29, Game.WIDTH, 170);
+        double renderTick = Math.max(0, game.tick - 1 + progress);
         for (int i = 0; i < level.platforms().size(); i++) {
             Platform platform = level.platforms().get(i);
             if (platform.canDrop()) {
                 drawFallingPlatform(playfield, platform, game.collapseAge(i));
+            } else if (platform.shuttle() != null) {
+                drawShuttle(playfield, platform, renderTick);
             }
         }
         for (Vent vent : level.vents()) {
@@ -85,7 +88,11 @@ final class PixelArt {
         for (EmberDrop ember : level.embers()) {
             drawEmber(playfield, ember, game.tick);
         }
-        drawAntenna(playfield, level.exitX(), level.exitY(), game.chipCount == level.chips().size());
+        if (game.dragon == null) {
+            drawAntenna(playfield, level.exitX(), level.exitY(), game.chipCount == level.chips().size());
+        } else {
+            DragonArenaArt.draw(playfield, game, renderTick);
+        }
 
         for (int i = 0; i < level.chips().size(); i++) {
             Chip chip = level.chips().get(i);
@@ -94,7 +101,6 @@ final class PixelArt {
                 drawChip(playfield, chip.x(), chip.y() - Math.min(bounce, 4 - bounce), WHITE);
             }
         }
-        double renderTick = Math.max(0, game.tick - 1 + progress);
         for (Sweeper sweeper : level.sweepers()) {
             drawSweeper(playfield, sweeper, renderTick);
         }
@@ -114,7 +120,11 @@ final class PixelArt {
             case LEVEL_CLEAR -> {
                 Level next = game.nextLevel();
                 String hint = "SCORE " + score(game);
-                if (!next.embers().isEmpty()) {
+                if (next == Level.ANTENNA_ROOST) {
+                    hint = "GET PAST HIM / ENTER AT THE SWITCH";
+                } else if (next.platforms().stream().anyMatch(platform -> platform.shuttle() != null)) {
+                    hint = "RIDE THE SHUTTLE PLATFORMS";
+                } else if (!next.embers().isEmpty()) {
                     hint = "WATCH FOR FALLING EMBERS";
                 } else if (!next.crushers().isEmpty()) {
                     hint = "WAIT FOR CRUSHERS TO RISE";
@@ -127,11 +137,11 @@ final class PixelArt {
                 }
                 drawCard(g, level.name(), "LEVEL CLEAR", 2, "NEXT - " + next.name(), hint, "ENTER TO CONTINUE");
             }
-            case CLEARED -> drawCard(g, "TO BE CONTINUED", "PLAYTEST CLEAR", 2,
-                    "FINAL SCORE " + score(game), "KILOHERTZ AWAITS PAST LEVEL 10", "ENTER FOR MAIN MENU");
+            case CLEARED -> drawCard(g, "HOME SIGNAL FOUND", "GAME CLEAR", 2,
+                    "FINAL SCORE " + score(game), "NEXT TIME - A PLAYLIST.", "ENTER FOR MAIN MENU");
             case GAME_OVER -> drawCard(g, "SIGNAL LOST", "GAME OVER", 3,
                     "FINAL SCORE " + score(game), "", "ENTER FOR MAIN MENU");
-            case TITLE, INTRO, LEVEL_TITLE, DRAGON_TEASER, PLAYING, PAUSED -> { }
+            case TITLE, INTRO, LEVEL_TITLE, DRAGON_TEASER, PLAYING, PAUSED, BRIDGE_COLLAPSE -> { }
         }
     }
 
@@ -153,7 +163,7 @@ final class PixelArt {
         g.drawLine(294, 151, 294, 139);
 
         int number = game.levelNumber();
-        String levelNumber = "LEVEL " + (number < 10 ? "0" : "") + number;
+        String levelNumber = game.dragon != null ? "BOSS" : "LEVEL " + (number < 10 ? "0" : "") + number;
         centered(g, levelNumber, 83, 1, BRIGHT);
         centered(g, game.level().name(), 102, 3, MID);
         centered(g, game.level().name(), 100, 3, WHITE);
@@ -189,7 +199,9 @@ final class PixelArt {
             }
         }
         for (Platform platform : level.platforms()) {
-            if (!platform.canDrop()) {
+            if (platform.shuttle() != null) {
+                drawShuttleRail(g, platform);
+            } else if (!platform.canDrop() && platform != Level.ROOST_BRIDGE) {
                 drawPlatform(g, platform, platform.y());
             }
         }
@@ -221,6 +233,12 @@ final class PixelArt {
             drawSignalPress(g);
         } else if (level == Level.EMBER_RELAY) {
             drawEmberRelay(g);
+        } else if (level == Level.CARRIER_BAY) {
+            drawCarrierBay(g);
+        } else if (level == Level.ANTENNA_KEEP) {
+            drawAntennaKeep(g);
+        } else if (level == Level.ANTENNA_ROOST) {
+            DragonArenaArt.drawBackdrop(g);
         } else {
             drawTowerBeams(g);
         }
@@ -325,11 +343,39 @@ final class PixelArt {
         }
     }
 
+    private static void drawCarrierBay(Graphics2D g) {
+        for (int x : new int[]{43, 119, 195, 271}) {
+            g.drawRect(x - 10, 40, 20, 148);
+            for (int y = 42; y < 172; y += 14) {
+                g.drawLine(x - 9, y, x + 9, y + 13);
+                g.drawLine(x + 9, y, x - 9, y + 13);
+            }
+        }
+        g.drawOval(118, 72, 84, 84);
+        g.drawOval(129, 83, 62, 62);
+    }
+
+    private static void drawAntennaKeep(Graphics2D g) {
+        for (int x : new int[]{43, 119, 195, 271}) {
+            g.drawRect(x - 13, 47, 26, 141);
+            g.drawLine(x, 35, x, 190);
+            for (int y = 52; y < 184; y += 14) {
+                g.drawLine(x - 12, y + 6, x, y);
+                g.drawLine(x, y, x + 12, y + 6);
+            }
+        }
+    }
+
     private static void drawHud(Graphics2D g, Game game, GameData data) {
         text(g, Game.TITLE, 12, 6, 1, WHITE);
-        text(g, game.levelNumber() + " / " + game.level().name(), 12, 17, 1, BRIGHT);
-        drawChip(g, 140, 13, WHITE);
-        text(g, game.chipCount + "/" + game.level().chips().size(), 150, 10, 1, WHITE);
+        String stage = game.dragon == null ? Integer.toString(game.levelNumber()) : "BOSS";
+        text(g, stage + " / " + game.level().name(), 12, 17, 1, BRIGHT);
+        if (game.dragon == null) {
+            drawChip(g, 140, 13, WHITE);
+            text(g, game.chipCount + "/" + game.level().chips().size(), 150, 10, 1, WHITE);
+        } else {
+            text(g, "KILOHERTZ", 140, 10, 1, WHITE);
+        }
         text(g, "SCORE", 205, 6, 1, BRIGHT);
         text(g, score(game), 205, 17, 1, WHITE);
         text(g, "LIVES", 274, 6, 1, BRIGHT);
@@ -365,6 +411,34 @@ final class PixelArt {
         for (int bolt = x + 4; bolt < platform.right() - 4; bolt += 10) {
             g.drawLine(bolt, y + 5, bolt + 3, y + 2);
         }
+    }
+
+    private static void drawShuttleRail(Graphics2D g, Platform platform) {
+        int left = (platform.left() + platform.right()) / 2;
+        int right = left + platform.shuttle().distance();
+        int y = platform.y() + 8;
+        fill(g, DIM, left, y, right - left, 1);
+        fill(g, DIM, left, y + 3, right - left, 1);
+        for (int x = left; x <= right; x += 8) {
+            fill(g, MID, x, y + 1, 1, 2);
+        }
+        fill(g, MID, left - 1, y - 2, 3, 7);
+        fill(g, MID, right - 1, y - 2, 3, 7);
+    }
+
+    private static void drawShuttle(Graphics2D g, Platform platform, double tick) {
+        int x = platform.left() + (int) Math.round(platform.travelAt(tick));
+        int width = platform.right() - platform.left();
+        int y = platform.y();
+        fill(g, BLACK, x, y, width, 9);
+        fill(g, WHITE, x, y, width, 2);
+        fill(g, DIM, x + 1, y + 2, width - 2, 5);
+        fill(g, BRIGHT, x + 2, y + 7, width - 4, 1);
+        g.setColor(BRIGHT);
+        g.drawPolyline(new int[]{x + 6, x + 3, x + 6}, new int[]{y + 3, y + 5, y + 6}, 3);
+        g.drawPolyline(new int[]{x + width - 7, x + width - 4, x + width - 7},
+                new int[]{y + 3, y + 5, y + 6}, 3);
+        fill(g, MID, x + width / 2 - 3, y + 8, 7, 3);
     }
 
     private static void drawFallingPlatform(Graphics2D g, Platform platform, int age) {
