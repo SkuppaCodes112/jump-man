@@ -1,11 +1,11 @@
 # SKUPPS JUMP !
 
-SKUPPS JUMP ! is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. The playtest has seven levels, from Signal Tower to Signal Press. Jump over patrol robots and collect every chip to activate each antenna. You have three lives for the run, and your remaining lives and score carry across levels.
+SKUPPS JUMP ! is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. The playtest has eight levels, from Signal Tower to Ember Relay. Jump over patrol robots and collect every chip to activate each antenna. You have three lives for the run, and your remaining lives and score carry across levels.
 
 ## Install and play
 
-1. [Download the v0.1.8 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1.8-playtest/SKUPPS-JUMP-0.1.8-Playtest-Windows-x64.exe). Java is included.
-2. Open **SKUPPS-JUMP-0.1.8-Playtest-Windows-x64.exe** and follow the setup prompts.
+1. [Download the v0.1.9 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1.9-playtest/SKUPPS-JUMP-0.1.9-Playtest-Windows-x64.exe). Java is included.
+2. Open **SKUPPS-JUMP-0.1.9-Playtest-Windows-x64.exe** and follow the setup prompts.
 3. Open **SKUPPS JUMP !** from the Windows Start menu and press **Enter** to watch the intro. Press **Esc** to skip it.
 
 Skupps tunes to 13.7 FM looking for jazz and gets pulled through a portal into the radio. Collect signal chips and reach the antennas to tune your way home.
@@ -18,9 +18,13 @@ Static Yard adds spikes and cracked platforms. Jump over the spikes and move off
 
 Press **Enter** after clearing Echo Core to reach **Dead Air**, level 6. Grab the laser near the entrance and tap or hold **X** to fire in the direction Skupps faces. Sentries take two hits. Watch for the lights above each sentry, then jump its shot. Dead Air also has faster-collapsing platforms, more spikes, and six chips to find before the antenna opens.
 
-Press **Enter** after Dead Air to reach **Signal Press**, level 7. Skupps keeps his laser. Crushers flash before slamming down and can block shots from either side. Wait for them to lift, then run underneath. Tighter jumps, quicker sentries, and seven chips stand between you and the final antenna.
+Press **Enter** after Dead Air to reach **Signal Press**, level 7. Skupps keeps his laser. Crushers flash before slamming down and can block shots from either side. Wait for them to lift, then run underneath. Tighter jumps, quicker sentries, and seven chips stand between you and the antenna.
 
 When Skupps loses a life, he tumbles and the screen fades to black before he respawns or the Game Over screen appears.
+
+Clear Signal Press and press **Enter** to reach **Ember Relay**, level 8. Keep using **X** to fire your laser. Watch for blinking drop markers. Falling embers leave a patch of fire on the deck, so wait for an opening before crossing. Reach the antenna with all eight chips to see a new cutscene introducing Kilohertz, the dragon waiting beyond level 10.
+
+Each stage opens with its level number and name. The title clears automatically, or you can skip it with **Enter**, **Space**, or **Esc**. In the dragon cutscene, **Enter** or **Space** advances the scene and **Esc** skips it.
 
 ### Controls
 

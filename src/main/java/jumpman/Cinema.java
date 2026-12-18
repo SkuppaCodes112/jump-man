@@ -64,14 +64,45 @@ final class Cinema {
     }
 
     static void drawIntro(Graphics2D g, Game.IntroScene scene, int tick) {
-        fill(g, BLACK, 0, 0, Game.WIDTH, Game.HEIGHT);
-        Graphics2D shot = (Graphics2D) g.create();
-        shot.clipRect(13, 14, 294, 130);
+        Graphics2D shot = openShot(g);
         switch (scene) {
             case TUNING -> tuning(shot, tick);
             case PORTAL -> portal(shot, tick);
             case ON_AIR -> onAir(shot, tick);
         }
+        finishShot(g, shot, tick);
+
+        switch (scene) {
+            case TUNING -> dialogue(g, tick, "I JUST WANT SOME JAZZ.", "WAIT. SINCE WHEN IS THERE A 13.7?");
+            case PORTAL -> dialogue(g, tick, "IS THAT THE BASS DROP?", "OH. I AM THE DROP.");
+            case ON_AIR -> dialogue(g, tick, "RADIO - COLLECT THE CHIPS TO TUNE HOME.", "SKUPPS - DO I AT LEAST GET A THEME SONG?");
+        }
+    }
+
+    static void drawDragonTeaser(Graphics2D g, Game.DragonScene scene, int tick) {
+        Graphics2D shot = openShot(g);
+        switch (scene) {
+            case TRANSMISSION -> dragonTransmission(shot, tick);
+            case REVEAL -> dragonReveal(shot, tick);
+            case BRIDGE -> dragonBridge(shot, tick);
+        }
+        finishShot(g, shot, tick);
+
+        switch (scene) {
+            case TRANSMISSION -> dialogue(g, tick, "RADIO - KILOHERTZ IS ON THE AIR.", "SKUPPS - IS THAT A BAND OR A WARNING?");
+            case REVEAL -> dialogue(g, tick, "KILOHERTZ - I EAT LASERS FOR BREAKFAST.", "SKUPPS - SO MUCH FOR THE WARRANTY.");
+            case BRIDGE -> dialogue(g, tick, "RADIO - GET PAST HIM. PULL THE SWITCH.", "SKUPPS - FINALLY. A BUTTON I UNDERSTAND.");
+        }
+    }
+
+    private static Graphics2D openShot(Graphics2D g) {
+        fill(g, BLACK, 0, 0, Game.WIDTH, Game.HEIGHT);
+        Graphics2D shot = (Graphics2D) g.create();
+        shot.clipRect(13, 14, 294, 130);
+        return shot;
+    }
+
+    private static void finishShot(Graphics2D g, Graphics2D shot, int tick) {
         int curtain = Math.max(0, 63 - tick * 6);
         fill(shot, BLACK, 13, 14, 294, curtain);
         fill(shot, BLACK, 13, 144 - curtain, 294, curtain);
@@ -82,12 +113,6 @@ final class Cinema {
         g.drawRect(12, 151, 295, 43);
         text(g, "ENTER / SPACE NEXT", 15, 207, 1, BRIGHT);
         text(g, "ESC SKIP", 258, 207, 1, BRIGHT);
-
-        switch (scene) {
-            case TUNING -> dialogue(g, tick, "I JUST WANT SOME JAZZ.", "WAIT. SINCE WHEN IS THERE A 13.7?");
-            case PORTAL -> dialogue(g, tick, "IS THAT THE BASS DROP?", "OH. I AM THE DROP.");
-            case ON_AIR -> dialogue(g, tick, "RADIO - COLLECT THE CHIPS TO TUNE HOME.", "SKUPPS - DO I AT LEAST GET A THEME SONG?");
-        }
     }
 
     private static void dialogue(Graphics2D g, int tick, String first, String second) {
@@ -95,6 +120,68 @@ final class Cinema {
         int secondLength = Math.clamp((tick - 86) / 2, 0, second.length());
         text(g, first.substring(0, firstLength), 21, 161, 1, WHITE);
         text(g, second.substring(0, secondLength), 21, 176, 1, BRIGHT);
+    }
+
+    private static void dragonTransmission(Graphics2D g, int tick) {
+        fill(g, SHADOW, 13, 14, 294, 130);
+        g.setColor(DIM);
+        g.drawLine(147, 17, 129, 143);
+        g.drawLine(152, 17, 134, 143);
+        SkuppsArt.drawPortrait(g, 26, 19, 111, 124);
+        fill(g, BLACK, 155, 34, 137, 85);
+        g.setColor(MID);
+        g.drawRect(155, 34, 136, 84);
+        text(g, "INCOMING SIGNAL", 171, 45, 1, BRIGHT);
+        fill(g, tick / 12 % 2 == 0 ? WHITE : MID, 278, 45, 3, 3);
+        g.setColor(DIM);
+        g.drawLine(164, 77, 282, 77);
+        for (int x = 168; x < 280; x += 4) {
+            int height = 2 + (int) (12 * Math.abs(Math.sin((x + tick * 2) / 13.0) * Math.sin(x / 8.0)));
+            fill(g, BRIGHT, x, 77 - height, 2, height * 2 + 1);
+        }
+        text(g, PORTAL_STATION, 201, 101, 1, MID);
+    }
+
+    private static void dragonReveal(Graphics2D g, int tick) {
+        fill(g, SHADOW, 13, 14, 294, 130);
+        g.setColor(DIM);
+        g.fillPolygon(new int[]{145, 306, 306, 99}, new int[]{14, 14, 144, 144}, 4);
+        g.setColor(MID);
+        for (int radius = 30; radius <= 90; radius += 18) {
+            g.drawArc(219 - radius, 68 - radius, radius * 2, radius * 2, 54, 144);
+        }
+        text(g, "ON AIR", 34, 42, 1, BRIGHT);
+        text(g, "KILOHERTZ", 31, 57, 2, WHITE);
+        text(g, "ANTENNA ROOST", 34, 80, 1, BRIGHT);
+        DragonArt.draw(g, 137, 26 + (int) (2 * Math.sin(tick / 13.0)), 1.11, tick);
+        for (int i = 0; i < 5; i++) {
+            int drift = (tick / 2 + i * 11) % 46;
+            fill(g, i % 2 == 0 ? BRIGHT : MID, 141 - drift, 92 + i * 3 - drift / 5, 2, 1);
+        }
+    }
+
+    private static void dragonBridge(Graphics2D g, int tick) {
+        fill(g, SHADOW, 13, 14, 294, 130);
+        text(g, "AFTER LEVEL 10", 27, 27, 1, BRIGHT);
+        g.setColor(DIM);
+        g.drawLine(24, 58, 295, 58);
+        g.drawLine(24, 82, 295, 82);
+        DragonArt.draw(g, 121, 36, 0.65, tick);
+        fill(g, MID, 24, 107, 47, 11);
+        fill(g, MID, 251, 107, 45, 11);
+        for (int plank = 71; plank < 251; plank += 10) {
+            fill(g, BRIGHT, plank, 107, 9, 3);
+            fill(g, DIM, plank, 110, 9, 4);
+        }
+        g.setColor(MID);
+        for (int x : new int[]{70, 250}) {
+            g.drawLine(x, 54, x, 107);
+            g.drawLine(x, 54, 160, 100);
+        }
+        SkuppsArt.drawStanding(g, 35, 83, 2);
+        fill(g, DIM, 265, 100, 16, 7);
+        fill(g, WHITE, 273, 89, 2, 12);
+        fill(g, tick / 12 % 2 == 0 ? WHITE : MID, 270, 87, 8, 4);
     }
 
     private static void tuning(Graphics2D g, int tick) {

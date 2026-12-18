@@ -108,6 +108,8 @@ final class GamePanel extends JPanel {
                 switch (game.screen) {
                     case TITLE -> game.beginIntro();
                     case INTRO -> game.advanceIntro();
+                    case LEVEL_TITLE -> game.dismissLevelTitle();
+                    case DRAGON_TEASER -> game.advanceDragonTeaser();
                     case CLEARED, GAME_OVER -> game.start();
                     case LEVEL_CLEAR -> game.continueToNextLevel();
                     case PAUSED -> game.resume();
@@ -117,6 +119,10 @@ final class GamePanel extends JPanel {
             case KeyEvent.VK_ESCAPE, KeyEvent.VK_P -> {
                 if (game.screen == Game.Screen.INTRO && key == KeyEvent.VK_ESCAPE) {
                     game.start();
+                } else if (game.screen == Game.Screen.DRAGON_TEASER && key == KeyEvent.VK_ESCAPE) {
+                    game.finishLevel();
+                } else if (game.screen == Game.Screen.LEVEL_TITLE && key == KeyEvent.VK_ESCAPE) {
+                    game.dismissLevelTitle();
                 } else if (game.screen == Game.Screen.PAUSED) {
                     game.resume();
                 } else {
@@ -133,6 +139,10 @@ final class GamePanel extends JPanel {
             case KeyEvent.VK_SPACE -> {
                 if (game.screen == Game.Screen.INTRO) {
                     game.advanceIntro();
+                } else if (game.screen == Game.Screen.DRAGON_TEASER) {
+                    game.advanceDragonTeaser();
+                } else if (game.screen == Game.Screen.LEVEL_TITLE) {
+                    game.dismissLevelTitle();
                 } else {
                     jumpRequested = game.screen == Game.Screen.PLAYING;
                 }

@@ -8,6 +8,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import jumpman.Level.Chip;
 import jumpman.Level.Crusher;
+import jumpman.Level.EmberDrop;
 import jumpman.Level.Ladder;
 import jumpman.Level.Platform;
 import jumpman.Level.Spikes;
@@ -54,8 +55,17 @@ final class PixelArt {
             Cinema.drawIntro(g, game.introScene, game.sceneTick);
             return;
         }
+        if (game.screen == Game.Screen.DRAGON_TEASER) {
+            Cinema.drawDragonTeaser(g, game.dragonScene, game.sceneTick);
+            return;
+        }
         Level level = game.level();
-        g.drawImage(STAGES.computeIfAbsent(level, PixelArt::createStage), 0, 0, null);
+        BufferedImage stage = STAGES.computeIfAbsent(level, PixelArt::createStage);
+        if (game.screen == Game.Screen.LEVEL_TITLE) {
+            drawLevelTitle(g, game, stage);
+            return;
+        }
+        g.drawImage(stage, 0, 0, null);
 
         Graphics2D playfield = (Graphics2D) g.create();
         playfield.clipRect(0, 29, Game.WIDTH, 170);
@@ -70,6 +80,9 @@ final class PixelArt {
         }
         for (Crusher crusher : level.crushers()) {
             drawCrusher(playfield, crusher, game.tick);
+        }
+        for (EmberDrop ember : level.embers()) {
+            drawEmber(playfield, ember, game.tick);
         }
         drawAntenna(playfield, level.exitX(), level.exitY(), game.chipCount == level.chips().size());
 
@@ -102,7 +115,9 @@ final class PixelArt {
             case LEVEL_CLEAR -> {
                 Level next = game.nextLevel();
                 String hint = "SCORE " + score(game);
-                if (!next.crushers().isEmpty()) {
+                if (!next.embers().isEmpty()) {
+                    hint = "WATCH FOR FALLING EMBERS";
+                } else if (!next.crushers().isEmpty()) {
                     hint = "WAIT FOR CRUSHERS TO RISE";
                 } else if (next.armory() != null) {
                     hint = "GRAB THE LASER / HOLD X TO FIRE";
@@ -113,12 +128,42 @@ final class PixelArt {
                 }
                 drawCard(g, level.name(), "LEVEL CLEAR", 2, "NEXT - " + next.name(), hint, "ENTER TO CONTINUE");
             }
-            case CLEARED -> drawCard(g, "HOME SIGNAL FOUND", "GAME CLEAR", 2,
-                    "FINAL SCORE " + score(game), "NEXT TIME - A PLAYLIST.", "ENTER TO PLAY AGAIN");
+            case CLEARED -> drawCard(g, "TO BE CONTINUED", "PLAYTEST CLEAR", 2,
+                    "FINAL SCORE " + score(game), "KILOHERTZ AWAITS PAST LEVEL 10", "ENTER TO PLAY AGAIN");
             case GAME_OVER -> drawCard(g, "SIGNAL LOST", "GAME OVER", 3,
                     "FINAL SCORE " + score(game), "", "ENTER TO RETRY");
-            case TITLE, INTRO, PLAYING -> { }
+            case TITLE, INTRO, LEVEL_TITLE, DRAGON_TEASER, PLAYING -> { }
         }
+    }
+
+    private static void drawLevelTitle(Graphics2D g, Game game, BufferedImage stage) {
+        fill(g, BLACK, 0, 0, Game.WIDTH, Game.HEIGHT);
+        Graphics2D backdrop = (Graphics2D) g.create();
+        backdrop.setComposite(AlphaComposite.SrcOver.derive(0.28f));
+        backdrop.drawImage(stage, 0, 0, null);
+        backdrop.dispose();
+
+        fill(g, SHADOW, 25, 72, 275, 84);
+        fill(g, BLACK, 21, 68, 274, 84);
+        g.setColor(MID);
+        g.drawRect(21, 68, 273, 83);
+        g.setColor(WHITE);
+        g.drawLine(21, 68, 42, 68);
+        g.drawLine(21, 68, 21, 80);
+        g.drawLine(294, 151, 273, 151);
+        g.drawLine(294, 151, 294, 139);
+
+        int number = game.levelNumber();
+        String levelNumber = "LEVEL " + (number < 10 ? "0" : "") + number;
+        centered(g, levelNumber, 83, 1, BRIGHT);
+        centered(g, game.level().name(), 102, 3, MID);
+        centered(g, game.level().name(), 100, 3, WHITE);
+        int width = Math.min(114, game.sceneTick * 9);
+        fill(g, MID, (Game.WIDTH - width) / 2, 135, width, 1);
+        int curtain = Math.max(0, 31 - game.sceneTick * 4);
+        fill(g, BLACK, 28, 79, 263, curtain);
+        fill(g, BLACK, 28, 142 - curtain, 263, curtain);
+        centered(g, "ENTER / SPACE SKIP", 203, 1, BRIGHT);
     }
 
     private static void drawKnockoutFade(Graphics2D g, int tick) {
@@ -175,6 +220,8 @@ final class PixelArt {
             drawDeadAir(g);
         } else if (level == Level.SIGNAL_PRESS) {
             drawSignalPress(g);
+        } else if (level == Level.EMBER_RELAY) {
+            drawEmberRelay(g);
         } else {
             drawTowerBeams(g);
         }
@@ -263,6 +310,18 @@ final class PixelArt {
             for (int y = 49; y < 181; y += 14) {
                 g.drawLine(x + 7, y, x + 24, y);
                 g.drawLine(x + 7, y, x + 24, y + 9);
+            }
+        }
+    }
+
+    private static void drawEmberRelay(Graphics2D g) {
+        for (int x : new int[]{30, 122, 214}) {
+            g.drawRect(x, 38, 72, 152);
+            for (int y = 44; y < 172; y += 38) {
+                g.drawRoundRect(x + 7, y, 58, 24, 16, 16);
+                for (int slat = x + 17; slat < x + 60; slat += 8) {
+                    g.drawLine(slat, y + 5, slat, y + 18);
+                }
             }
         }
     }
@@ -368,6 +427,41 @@ final class PixelArt {
         if (bottom == crusher.floor() && crusher.bottom(tick - 4) < bottom) {
             fill(g, WHITE, left - 5, bottom - 3, 2, 1);
             fill(g, WHITE, left + width + 3, bottom - 5, 2, 1);
+        }
+    }
+
+    private static void drawEmber(Graphics2D g, EmberDrop ember, int tick) {
+        int x = ember.x();
+        int floor = ember.floor();
+        int source = ember.sourceY();
+        EmberDrop.Phase phase = ember.phase(tick);
+        fill(g, BLACK, x - 6, source - 5, 13, 5);
+        fill(g, BRIGHT, x - 6, source - 5, 13, 1);
+        fill(g, phase == EmberDrop.Phase.WARNING ? WHITE : MID, x - 3, source - 3, 7, 2);
+        switch (phase) {
+            case WARNING -> {
+                Color cue = tick / 4 % 2 == 0 ? BRIGHT : MID;
+                for (int y = source + 3; y < floor - 6; y += 5) {
+                    fill(g, cue, x, y, 1, 2);
+                }
+                g.setColor(cue);
+                g.drawPolyline(new int[]{x - 3, x, x + 3}, new int[]{floor - 5, floor - 2, floor - 5}, 3);
+            }
+            case FALLING -> {
+                int y = ember.fallingY(tick);
+                fill(g, MID, x, y - 6, 1, 4);
+                fill(g, BRIGHT, x - 4, y - 2, 8, 4);
+                fill(g, WHITE, x - 2, y - 3, 4, 7);
+                fill(g, DIM, x - 1, y + 1, 2, 2);
+            }
+            case BURNING -> {
+                fill(g, MID, x - EmberDrop.BURN_HALF_WIDTH, floor - 2, EmberDrop.BURN_HALF_WIDTH * 2, 2);
+                for (int flame = -7; flame <= 7; flame += 5) {
+                    int height = 3 + Math.floorMod(tick / 3 + flame, 3);
+                    fill(g, WHITE, x + flame, floor - height, 2, height);
+                }
+            }
+            case IDLE -> { }
         }
     }
 

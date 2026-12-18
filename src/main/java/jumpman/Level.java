@@ -4,11 +4,17 @@ import java.util.List;
 
 record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platforms,
              List<Ladder> ladders, List<Chip> chips, List<Sweeper> sweepers, List<Vent> vents,
-             List<Spikes> spikes, Armory armory, List<Crusher> crushers) {
+             List<Spikes> spikes, Armory armory, List<Crusher> crushers, List<EmberDrop> embers) {
     private Level(String name, int spawnX, int exitX, int exitY, List<Platform> platforms,
                   List<Ladder> ladders, List<Chip> chips, List<Sweeper> sweepers, List<Vent> vents,
                   List<Spikes> spikes) {
         this(name, spawnX, exitX, exitY, platforms, ladders, chips, sweepers, vents, spikes, null, List.of());
+    }
+
+    private Level(String name, int spawnX, int exitX, int exitY, List<Platform> platforms,
+                  List<Ladder> ladders, List<Chip> chips, List<Sweeper> sweepers, List<Vent> vents,
+                  List<Spikes> spikes, Armory armory, List<Crusher> crushers) {
+        this(name, spawnX, exitX, exitY, platforms, ladders, chips, sweepers, vents, spikes, armory, crushers, List.of());
     }
 
     // List platforms from the ground to the roof. Split decks use two platforms at the same height.
@@ -100,6 +106,25 @@ record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platf
             List.of(new Crusher(74, 184, 46), new Crusher(247, 145, 13),
                     new Crusher(239, 106, 71), new Crusher(143, 67, 107)));
 
+    static final Level EMBER_RELAY = new Level(
+            "EMBER RELAY", 289, 290, 67,
+            List.of(new Platform(14, 306, 184), new Platform(18, 116, 145),
+                    new Platform(142, 180, 145, 18), new Platform(206, 306, 145),
+                    new Platform(18, 129, 106), new Platform(154, 190, 106, 16),
+                    new Platform(216, 306, 106), new Platform(18, 306, 67)),
+            List.of(new Ladder(43, 145, 184), new Ladder(278, 106, 145), new Ladder(45, 67, 106)),
+            List.of(new Chip(242, 174), new Chip(128, 174), new Chip(162, 135), new Chip(236, 135),
+                    new Chip(279, 96), new Chip(171, 96), new Chip(78, 96), new Chip(250, 57)),
+            List.of(), List.of(),
+            List.of(new Spikes(171, 193, 184), new Spikes(73, 94, 145),
+                    new Spikes(91, 110, 106), new Spikes(218, 240, 67)),
+            new Armory(277, 184, List.of(new Sentry(87, 184, 1, 64), new Sentry(263, 145, -1, 57),
+                    new Sentry(241, 106, 1, 56), new Sentry(61, 106, 1, 53),
+                    new Sentry(82, 67, -1, 51), new Sentry(264, 67, -1, 48))),
+            List.of(new Crusher(155, 67, 41)),
+            List.of(new EmberDrop(260, 184, 56), new EmberDrop(222, 145, 19),
+                    new EmberDrop(118, 106, 71), new EmberDrop(193, 67, 96)));
+
     record Armory(int x, int y, List<Sentry> sentries) {}
     record Sentry(int x, int y, int facing, int cooldown) {}
 
@@ -158,6 +183,44 @@ record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platf
 
         private int elapsed(int tick) {
             return Math.floorMod(tick + offset, CYCLE_TICKS);
+        }
+    }
+
+    record EmberDrop(int x, int floor, int offset) {
+        static final int RADIUS = 4;
+        static final int BURN_HALF_WIDTH = 9;
+        static final int BURN_HEIGHT = 5;
+        private static final int CYCLE = 142;
+        private static final int WARNING_START = 60;
+        private static final int FALL_START = 86;
+        private static final int LAND_AT = 104;
+        private static final int COOL_AT = 128;
+        private static final int TRAVEL = 28;
+
+        enum Phase { IDLE, WARNING, FALLING, BURNING }
+
+        Phase phase(int tick) {
+            int age = age(tick);
+            if (age < WARNING_START || age >= COOL_AT) {
+                return Phase.IDLE;
+            }
+            if (age < FALL_START) {
+                return Phase.WARNING;
+            }
+            return age < LAND_AT ? Phase.FALLING : Phase.BURNING;
+        }
+
+        int sourceY() {
+            return floor - RADIUS - TRAVEL;
+        }
+
+        int fallingY(int tick) {
+            double progress = (age(tick) - FALL_START) / (double) (LAND_AT - FALL_START);
+            return sourceY() + (int) (TRAVEL * progress * progress);
+        }
+
+        private int age(int tick) {
+            return Math.floorMod(tick + offset, CYCLE);
         }
     }
 
