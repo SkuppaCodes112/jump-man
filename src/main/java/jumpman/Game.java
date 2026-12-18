@@ -43,6 +43,23 @@ final class Game {
 
     record Input(int horizontal, int vertical, boolean jump, boolean fire) {}
 
+    record Checkpoint(int levelNumber, int lives, int score, boolean laser, String chips, String sentries) {
+        boolean valid() {
+            if (levelNumber < 1 || levelNumber > LEVELS.size() || lives < 1 || lives > 3 || score < 0) {
+                return false;
+            }
+            Level level = LEVELS.get(levelNumber - 1);
+            int sentryCount = level.armory() == null ? 0 : level.armory().sentries().size();
+            return (level.armory() != null || !laser)
+                    && chips.length() == level.chips().size() && chips.chars().allMatch(value -> value == '0' || value == '1')
+                    && sentries.length() == sentryCount && sentries.chars().allMatch(value -> value >= '0' && value <= '2');
+        }
+
+        String levelName() {
+            return LEVELS.get(levelNumber - 1).name();
+        }
+    }
+
     private int levelIndex;
     private boolean[] collected;
     private int[] dropStartedAt;
@@ -94,6 +111,11 @@ final class Game {
         screen = Screen.INTRO;
     }
 
+    void returnToTitle() {
+        sceneTick = 0;
+        screen = Screen.TITLE;
+    }
+
     void advanceIntro() {
         sceneTick = 0;
         switch (introScene) {
@@ -121,6 +143,41 @@ final class Game {
         score = 0;
         lives = 3;
         resetLevel();
+        beginLevelTitle();
+    }
+
+    Checkpoint checkpoint() {
+        StringBuilder chips = new StringBuilder(collected.length);
+        for (boolean chip : collected) {
+            chips.append(chip ? '1' : '0');
+        }
+        StringBuilder sentries = new StringBuilder();
+        if (combat != null) {
+            for (LaserCombat.Sentry sentry : combat.sentries) {
+                sentries.append(sentry.health);
+            }
+        }
+        return new Checkpoint(levelNumber(), lives, score, combat != null && combat.armed,
+                chips.toString(), sentries.toString());
+    }
+
+    void load(Checkpoint checkpoint) {
+        levelIndex = checkpoint.levelNumber() - 1;
+        score = checkpoint.score();
+        lives = checkpoint.lives();
+        resetLevel();
+        for (int i = 0; i < collected.length; i++) {
+            collected[i] = checkpoint.chips().charAt(i) == '1';
+            if (collected[i]) {
+                chipCount++;
+            }
+        }
+        if (combat != null) {
+            combat.armed = checkpoint.laser();
+            for (int i = 0; i < combat.sentries.size(); i++) {
+                combat.sentries.get(i).health = checkpoint.sentries().charAt(i) - '0';
+            }
+        }
         beginLevelTitle();
     }
 

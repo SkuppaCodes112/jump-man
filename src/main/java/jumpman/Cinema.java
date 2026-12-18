@@ -8,7 +8,6 @@ import static jumpman.PixelArt.DIM;
 import static jumpman.PixelArt.MID;
 import static jumpman.PixelArt.SHADOW;
 import static jumpman.PixelArt.WHITE;
-import static jumpman.PixelArt.centered;
 import static jumpman.PixelArt.fill;
 import static jumpman.PixelArt.text;
 
@@ -28,7 +27,7 @@ final class Cinema {
         g.fillPolygon(new int[]{18, 123, 156, 182, 306, 243, 291, 211, 176, 138, 72, 30, 73},
                 new int[]{64, 59, 14, 53, 40, 100, 147, 143, 166, 142, 151, 123, 90}, 13);
         g.setColor(DIM);
-        g.drawRect(10, 10, 299, 203);
+        g.drawRect(10, 10, 299, 196);
         g.drawLine(18, 18, 39, 18);
         g.drawLine(18, 18, 18, 31);
         g.drawLine(301, 204, 280, 204);
@@ -43,11 +42,6 @@ final class Cinema {
         g.drawLine(31, 104, 31, 110);
         g.drawLine(282, 106, 288, 106);
         g.drawLine(285, 103, 285, 109);
-
-        fill(g, DIM, 91, 166, 142, 23);
-        fill(g, WHITE, 88, 163, 142, 23);
-        centered(g, "ENTER TO START", 171, 1, BLACK);
-        centered(g, "COLLECT CHIPS / REACH THE ANTENNAS", 199, 1, BRIGHT);
     }
 
     private static void logoLine(Graphics2D g, String word, int y, int scale, int tick) {

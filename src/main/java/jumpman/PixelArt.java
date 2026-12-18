@@ -6,6 +6,7 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import jumpman.GameData.Control;
 import jumpman.Level.Chip;
 import jumpman.Level.Crusher;
 import jumpman.Level.EmberDrop;
@@ -26,7 +27,7 @@ final class PixelArt {
     private static final int KNOCKOUT_FADE_START = 19;
     private static final int KNOCKOUT_BLACK_AT = Game.KNOCKOUT_TICKS - 8;
 
-    private static final String GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-.!?";
+    private static final String GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-.!?%";
     // Each hex pair encodes one row of a five-pixel-wide character.
     private static final int[][] FONT = decodeFont(
         "0E11111F111111", "1E11111E11111E", "0F10101010100F", "1E11111111111E",
@@ -39,14 +40,14 @@ final class PixelArt {
         "0E11010204081F", "1E01010601011E", "02060A121F0202", "1F10101E01011E",
         "0610101E11110E", "1F010204080808", "0E11110E11110E", "0E11110F01010C",
         "01010204081010", "0000001F000000", "00000000000C0C", "0E0E0E04040004",
-        "0E110102040004"
+        "0E110102040004", "191A0204080B13"
     );
 
     private static final String[] HEART = {".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."};
 
     private PixelArt() {}
 
-    static void draw(Graphics2D g, Game game, double progress) {
+    static void draw(Graphics2D g, Game game, double progress, GameData data) {
         if (game.screen == Game.Screen.TITLE) {
             Cinema.drawTitle(g, game.sceneTick);
             return;
@@ -106,12 +107,10 @@ final class PixelArt {
             SkuppsArt.drawRunner(playfield, game, progress);
         }
         playfield.dispose();
-        drawHud(g, game);
+        drawHud(g, game, data);
 
         switch (game.screen) {
             case DYING -> drawKnockoutFade(g, game.knockoutTick);
-            case PAUSED -> drawCard(g, level.name(), "PAUSED", 3,
-                    "R TO RESTART", "", "ENTER TO RESUME");
             case LEVEL_CLEAR -> {
                 Level next = game.nextLevel();
                 String hint = "SCORE " + score(game);
@@ -129,10 +128,10 @@ final class PixelArt {
                 drawCard(g, level.name(), "LEVEL CLEAR", 2, "NEXT - " + next.name(), hint, "ENTER TO CONTINUE");
             }
             case CLEARED -> drawCard(g, "TO BE CONTINUED", "PLAYTEST CLEAR", 2,
-                    "FINAL SCORE " + score(game), "KILOHERTZ AWAITS PAST LEVEL 10", "ENTER TO PLAY AGAIN");
+                    "FINAL SCORE " + score(game), "KILOHERTZ AWAITS PAST LEVEL 10", "ENTER FOR MAIN MENU");
             case GAME_OVER -> drawCard(g, "SIGNAL LOST", "GAME OVER", 3,
-                    "FINAL SCORE " + score(game), "", "ENTER TO RETRY");
-            case TITLE, INTRO, LEVEL_TITLE, DRAGON_TEASER, PLAYING -> { }
+                    "FINAL SCORE " + score(game), "", "ENTER FOR MAIN MENU");
+            case TITLE, INTRO, LEVEL_TITLE, DRAGON_TEASER, PLAYING, PAUSED -> { }
         }
     }
 
@@ -326,7 +325,7 @@ final class PixelArt {
         }
     }
 
-    private static void drawHud(Graphics2D g, Game game) {
+    private static void drawHud(Graphics2D g, Game game, GameData data) {
         text(g, Game.TITLE, 12, 6, 1, WHITE);
         text(g, game.levelNumber() + " / " + game.level().name(), 12, 17, 1, BRIGHT);
         drawChip(g, 140, 13, WHITE);
@@ -339,14 +338,16 @@ final class PixelArt {
         }
         fill(g, DIM, 0, 28, Game.WIDTH, 1);
         fill(g, DIM, 0, 199, Game.WIDTH, 1);
-        text(g, "ARROWS MOVE / CLIMB", 12, 208, 1, BRIGHT);
-        if (game.combat == null) {
-            text(g, "SPACE JUMP", 151, 208, 1, BRIGHT);
-        } else {
-            text(g, "SPACE JUMP", 137, 208, 1, BRIGHT);
-            text(g, "X FIRE", 207, 208, 1, game.combat.armed ? WHITE : MID);
+        text(g, "MOVE " + keyName(data, Control.LEFT) + "/" + keyName(data, Control.RIGHT), 12, 208, 1, BRIGHT);
+        text(g, "JUMP " + keyName(data, Control.JUMP), 132, 208, 1, BRIGHT);
+        if (game.combat != null) {
+            text(g, "FIRE " + keyName(data, Control.FIRE), 201, 208, 1, game.combat.armed ? WHITE : MID);
         }
-        text(g, "ESC PAUSE", 254, 208, 1, BRIGHT);
+        text(g, "ESC PAUSE", 265, 208, 1, BRIGHT);
+    }
+
+    private static String keyName(GameData data, Control control) {
+        return GameData.keyName(data.primary(control));
     }
 
     private static String score(Game game) {

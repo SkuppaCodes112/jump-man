@@ -4,9 +4,9 @@ SKUPPS JUMP ! is a black-and-white arcade platformer for Windows with a 16-bit-e
 
 ## Install and play
 
-1. [Download the v0.1.9 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1.9-playtest/SKUPPS-JUMP-0.1.9-Playtest-Windows-x64.exe). Java is included.
-2. Open **SKUPPS-JUMP-0.1.9-Playtest-Windows-x64.exe** and follow the setup prompts.
-3. Open **SKUPPS JUMP !** from the Windows Start menu and press **Enter** to watch the intro. Press **Esc** to skip it.
+1. [Download the v0.2.0 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.2.0-playtest/SKUPPS-JUMP-0.2.0-Playtest-Windows-x64.exe). Java is included.
+2. Open **SKUPPS-JUMP-0.2.0-Playtest-Windows-x64.exe** and follow the setup prompts.
+3. Open **SKUPPS JUMP !** from the Windows Start menu. Choose **New Game** and select a save slot, or choose **Continue** to load a checkpoint.
 
 Skupps tunes to 13.7 FM looking for jazz and gets pulled through a portal into the radio. Collect signal chips and reach the antennas to tune your way home.
 
@@ -26,7 +26,13 @@ Clear Signal Press and press **Enter** to reach **Ember Relay**, level 8. Keep u
 
 Each stage opens with its level number and name. The title clears automatically, or you can skip it with **Enter**, **Space**, or **Esc**. In the dragon cutscene, **Enter** or **Space** advances the scene and **Esc** skips it.
 
-### Controls
+### Saves and settings
+
+- Choose **New Game** to start a run in one of three slots. Choose **Continue** to load a slot. The game saves when you enter a new level.
+- Press **Esc** to pause, then choose **Save Game** or **Save and Exit**. A checkpoint keeps your lives, score, laser, collected chips, and sentry damage. Continue puts Skupps at the start of the saved level.
+- Open **Settings** from the main menu or pause menu to change the display, music volume, and controls. **F11** toggles fullscreen. In **Controls**, select an action and press its new key, or choose **Restore Defaults**.
+
+### Default controls
 
 | Key | Action |
 | --- | --- |
@@ -35,8 +41,9 @@ Each stage opens with its level number and name. The title clears automatically,
 | Space | Jump |
 | X | Fire once Skupps has the laser |
 | Esc or P | Pause or resume |
-| Enter | Start, continue to the next level, resume, or play again |
-| R | Restart |
+| Enter | Confirm a menu choice or continue to the next level |
+| F11 | Switch between windowed and fullscreen |
+| R | Restart the run |
 
 ### Signal Press playtest
 
@@ -71,7 +78,7 @@ Each stage opens with its level number and name. The title clears automatically,
 1. Choose **File → Open**, select `pom.xml`, and open it as a project.
 2. Set **Project SDK** to JDK 21 or later under **File → Project Structure → Project**. Temurin 25 works with this project.
 3. Open `src/main/java/jumpman/Main.java` and click the green triangle next to `main`.
-4. Press **Enter** to watch Skupps tune to 13.7 FM and get pulled into the radio. Use **Enter** or **Space** to advance, or press **Esc** to skip to the game.
+4. Choose **New Game** and a save slot to watch Skupps tune to 13.7 FM. Use **Enter** or **Space** to advance the intro, or press **Esc** to skip it.
 
 ## Build a Windows executable
 
