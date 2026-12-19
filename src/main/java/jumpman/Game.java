@@ -1,9 +1,13 @@
 package jumpman;
 
+import java.util.Arrays;
 import java.util.List;
 import jumpman.Level.Chip;
+import jumpman.Level.Crusher;
+import jumpman.Level.EmberDrop;
 import jumpman.Level.Ladder;
 import jumpman.Level.Platform;
+import jumpman.Level.Spikes;
 import jumpman.Level.Sweeper;
 import jumpman.Level.Vent;
 
@@ -11,7 +15,11 @@ final class Game {
     static final String TITLE = "SKUPPS JUMP !";
     static final int WIDTH = 320;
     static final int HEIGHT = 224;
-    private static final List<Level> LEVELS = List.of(Level.SIGNAL_TOWER, Level.RELAY_WORKS, Level.STEAM_SHAFT);
+    static final int KNOCKOUT_TICKS = 44;
+    private static final List<Level> LEVELS = List.of(
+            Level.SIGNAL_TOWER, Level.RELAY_WORKS, Level.STEAM_SHAFT, Level.STATIC_YARD, Level.ECHO_CORE,
+            Level.DEAD_AIR, Level.SIGNAL_PRESS, Level.EMBER_RELAY, Level.CARRIER_BAY, Level.ANTENNA_KEEP,
+            Level.ANTENNA_ROOST);
 
     private static final double RUN_SPEED = 1.95;
     private static final double GROUND_ACCELERATION = 0.78;
@@ -26,18 +34,45 @@ final class Game {
     private static final int COYOTE_TICKS = 4;
     private static final int HALF_WIDTH = 4;
     private static final int PLAYER_HEIGHT = 12;
-    private static final int INTRO_PANEL_TICKS = 250;
+    private static final int CUTSCENE_PANEL_TICKS = 250;
+    private static final int LEVEL_TITLE_TICKS = 96;
+    private static final int PLATFORM_REBUILD_TICKS = 145;
 
-    enum Screen { TITLE, INTRO, PLAYING, PAUSED, LEVEL_CLEAR, CLEARED, GAME_OVER }
+    enum Screen { TITLE, INTRO, LEVEL_TITLE, PLAYING, DYING, PAUSED, LEVEL_CLEAR, DRAGON_TEASER, BRIDGE_COLLAPSE, CLEARED, GAME_OVER }
     enum IntroScene { TUNING, PORTAL, ON_AIR }
+    enum DragonScene { TRANSMISSION, REVEAL, BRIDGE }
 
-    record Input(int horizontal, int vertical, boolean jump) {}
+    record Input(int horizontal, int vertical, boolean jump, boolean fire) {}
+
+    record Checkpoint(int levelNumber, int lives, int score, boolean laser, String chips, String sentries) {
+        boolean valid() {
+            if (levelNumber < 1 || levelNumber > LEVELS.size() || lives < 1 || lives > 3 || score < 0) {
+                return false;
+            }
+            Level level = LEVELS.get(levelNumber - 1);
+            int sentryCount = level.armory() == null ? 0 : level.armory().sentries().size();
+            return (level.armory() != null || !laser)
+                    && chips.length() == level.chips().size() && chips.chars().allMatch(value -> value == '0' || value == '1')
+                    && sentries.length() == sentryCount && sentries.chars().allMatch(value -> value >= '0' && value <= '2');
+        }
+
+        String levelName() {
+            return LEVELS.get(levelNumber - 1).name();
+        }
+
+        boolean bossArena() {
+            return LEVELS.get(levelNumber - 1) == Level.ANTENNA_ROOST;
+        }
+    }
 
     private int levelIndex;
     private boolean[] collected;
+    private int[] dropStartedAt;
     Screen screen = Screen.TITLE;
     IntroScene introScene = IntroScene.TUNING;
+    DragonScene dragonScene = DragonScene.TRANSMISSION;
     int sceneTick;
+    int knockoutTick;
     double x;
     double feet;
     double previousX;
@@ -53,10 +88,13 @@ final class Game {
     boolean walking;
     boolean grounded;
     Ladder ladder;
+    LaserCombat combat;
+    DragonFight dragon;
     private int jumpBuffer;
     private int coyoteTime;
     private double runSpeed;
     private double fallSpeed;
+    private Platform riding;
 
     Game() {
         resetLevel();
@@ -80,6 +118,11 @@ final class Game {
         screen = Screen.INTRO;
     }
 
+    void returnToTitle() {
+        sceneTick = 0;
+        screen = Screen.TITLE;
+    }
+
     void advanceIntro() {
         sceneTick = 0;
         switch (introScene) {
@@ -89,26 +132,106 @@ final class Game {
         }
     }
 
+    void advanceDragonTeaser() {
+        sceneTick = 0;
+        switch (dragonScene) {
+            case TRANSMISSION -> dragonScene = DragonScene.REVEAL;
+            case REVEAL -> dragonScene = DragonScene.BRIDGE;
+            case BRIDGE -> finishLevel();
+        }
+    }
+
+    void finishLevel() {
+        screen = levelIndex + 1 < LEVELS.size() ? Screen.LEVEL_CLEAR : Screen.CLEARED;
+    }
+
     void start() {
         levelIndex = 0;
         score = 0;
         lives = 3;
         resetLevel();
-        screen = Screen.PLAYING;
+        beginLevelTitle();
+    }
+
+    Checkpoint checkpoint() {
+        StringBuilder chips = new StringBuilder(collected.length);
+        for (boolean chip : collected) {
+            chips.append(chip ? '1' : '0');
+        }
+        StringBuilder sentries = new StringBuilder();
+        if (combat != null) {
+            for (LaserCombat.Sentry sentry : combat.sentries) {
+                sentries.append(sentry.health);
+            }
+        }
+        return new Checkpoint(levelNumber(), lives, score, combat != null && combat.armed,
+                chips.toString(), sentries.toString());
+    }
+
+    void load(Checkpoint checkpoint) {
+        levelIndex = checkpoint.levelNumber() - 1;
+        score = checkpoint.score();
+        lives = checkpoint.lives();
+        resetLevel();
+        for (int i = 0; i < collected.length; i++) {
+            collected[i] = checkpoint.chips().charAt(i) == '1';
+            if (collected[i]) {
+                chipCount++;
+            }
+        }
+        if (combat != null) {
+            combat.armed = checkpoint.laser();
+            for (int i = 0; i < combat.sentries.size(); i++) {
+                combat.sentries.get(i).health = checkpoint.sentries().charAt(i) - '0';
+            }
+        }
+        beginLevelTitle();
     }
 
     void continueToNextLevel() {
         if (screen == Screen.LEVEL_CLEAR) {
+            boolean carryLaser = combat != null && combat.armed;
             levelIndex++;
             resetLevel();
+            if (combat != null) {
+                combat.armed = carryLaser;
+            }
+            beginLevelTitle();
+        }
+    }
+
+    private void beginLevelTitle() {
+        sceneTick = 0;
+        screen = Screen.LEVEL_TITLE;
+    }
+
+    void dismissLevelTitle() {
+        if (screen == Screen.LEVEL_TITLE) {
             screen = Screen.PLAYING;
+        }
+    }
+
+    boolean canPullBridgeSwitch() {
+        return dragon != null && screen == Screen.PLAYING && grounded && feet == DragonFight.FLOOR
+                && Math.abs(x - DragonFight.SWITCH_X) <= 9;
+    }
+
+    void pullBridgeSwitch() {
+        if (canPullBridgeSwitch()) {
+            score += 1_000;
+            sceneTick = 0;
+            screen = Screen.BRIDGE_COLLAPSE;
         }
     }
 
     private void resetLevel() {
         collected = new boolean[level().chips().size()];
+        dropStartedAt = new int[level().platforms().size()];
+        combat = level().armory() == null ? null : new LaserCombat(level().armory());
+        dragon = level() == Level.ANTENNA_ROOST ? new DragonFight() : null;
         chipCount = 0;
         tick = 0;
+        knockoutTick = 0;
         invincible = 0;
         respawn();
     }
@@ -131,8 +254,32 @@ final class Game {
     void step(Input input) {
         if (screen == Screen.TITLE || screen == Screen.INTRO) {
             sceneTick++;
-            if (screen == Screen.INTRO && sceneTick >= INTRO_PANEL_TICKS) {
+            if (screen == Screen.INTRO && sceneTick >= CUTSCENE_PANEL_TICKS) {
                 advanceIntro();
+            }
+            return;
+        }
+        if (screen == Screen.DRAGON_TEASER) {
+            if (++sceneTick >= CUTSCENE_PANEL_TICKS) {
+                advanceDragonTeaser();
+            }
+            return;
+        }
+        if (screen == Screen.LEVEL_TITLE) {
+            if (++sceneTick >= LEVEL_TITLE_TICKS) {
+                dismissLevelTitle();
+            }
+            return;
+        }
+        if (screen == Screen.BRIDGE_COLLAPSE) {
+            if (++sceneTick == DragonFight.COLLAPSE_TICKS) {
+                screen = Screen.CLEARED;
+            }
+            return;
+        }
+        if (screen == Screen.DYING) {
+            if (++knockoutTick == KNOCKOUT_TICKS) {
+                finishKnockout();
             }
             return;
         }
@@ -179,25 +326,61 @@ final class Game {
             }
         }
 
+        if (combat != null && combat.step(this, input.fire)) {
+            loseLife();
+            return;
+        }
+        if (dragon != null && dragon.step(this)) {
+            loseLife();
+            return;
+        }
+
         if (invincible == 0) {
             for (Sweeper sweeper : level.sweepers()) {
-                if (touches(sweeper.x(tick), sweeper.y() - 8, sweeper.y(), 6)) {
+                if (touchesDeckHazard(sweeper.x(tick), sweeper.y(), 8, 6)) {
                     loseLife();
                     return;
                 }
             }
             for (Vent vent : level.vents()) {
                 if (vent.phase(tick) == Vent.Phase.ACTIVE
-                        && touches(vent.x(), vent.y() - Vent.STEAM_HEIGHT, vent.y(), Vent.HALF_WIDTH)) {
+                        && touchesDeckHazard(vent.x(), vent.y(), Vent.STEAM_HEIGHT, Vent.HALF_WIDTH)) {
+                    loseLife();
+                    return;
+                }
+            }
+            for (Spikes spikes : level.spikes()) {
+                double halfWidth = (spikes.right() - spikes.left()) / 2.0;
+                if (touchesDeckHazard(spikes.left() + halfWidth, spikes.y(), Spikes.HEIGHT, halfWidth)) {
+                    loseLife();
+                    return;
+                }
+            }
+            for (Crusher crusher : level.crushers()) {
+                if (feet <= crusher.floor()
+                        && touches(crusher.x(), crusher.top(), crusher.bottom(tick), Crusher.HALF_WIDTH)) {
+                    loseLife();
+                    return;
+                }
+            }
+            for (EmberDrop ember : level.embers()) {
+                if (touchesEmber(ember)) {
                     loseLife();
                     return;
                 }
             }
         }
 
-        if (chipCount == level.chips().size() && grounded && feet == level.exitY() && Math.abs(x - level.exitX()) <= 7) {
+        if (dragon == null && chipCount == level.chips().size() && grounded
+                && feet == level.exitY() && Math.abs(x - level.exitX()) <= 7) {
             score += 500;
-            screen = levelIndex + 1 < LEVELS.size() ? Screen.LEVEL_CLEAR : Screen.CLEARED;
+            if (level == Level.EMBER_RELAY) {
+                dragonScene = DragonScene.TRANSMISSION;
+                sceneTick = 0;
+                screen = Screen.DRAGON_TEASER;
+            } else {
+                finishLevel();
+            }
         }
     }
 
@@ -209,11 +392,18 @@ final class Game {
         return fallSpeed > 0;
     }
 
+    int collapseAge(int index) {
+        int elapsed = tick - dropStartedAt[index];
+        return dropStartedAt[index] == 0 || elapsed >= level().platforms().get(index).dropDelay() + PLATFORM_REBUILD_TICKS
+                ? -1 : elapsed;
+    }
+
     private void attachToLadder(int direction) {
         for (Ladder candidate : level().ladders()) {
             int entryY = direction < 0 ? candidate.bottom() : candidate.top();
             if (feet == entryY && Math.abs(x - candidate.x()) <= LADDER_REACH) {
                 ladder = candidate;
+                riding = null;
                 x = ladder.x();
                 runSpeed = 0;
                 coyoteTime = 0;
@@ -237,12 +427,17 @@ final class Game {
     }
 
     private void move(int horizontal) {
+        if (riding != null) {
+            x += riding.travelAt(tick) - riding.travelAt(tick - 1);
+            riding = null;
+        }
+        double carriedX = x;
         double target = horizontal * RUN_SPEED;
         double groundAcceleration = horizontal == 0 ? GROUND_BRAKE : GROUND_ACCELERATION;
         double acceleration = grounded ? groundAcceleration : AIR_ACCELERATION;
         runSpeed += Math.clamp(target - runSpeed, -acceleration, acceleration);
         x = Math.clamp(x + runSpeed, 9.0, WIDTH - 9.0);
-        double distance = Math.abs(x - previousX);
+        double distance = Math.abs(x - carriedX);
         walking = distance > 0.01;
         if (walking) {
             facing = runSpeed < 0 ? -1 : 1;
@@ -265,45 +460,89 @@ final class Game {
         grounded = false;
         if (fallSpeed >= 0) {
             // Check from top to bottom so a fall lands on the first deck it crosses.
-            for (Platform platform : level().platforms().reversed()) {
-                if (feet <= platform.y() && nextFeet >= platform.y() && platform.supports(x, HALF_WIDTH)) {
-                    feet = platform.y();
-                    if (fallSpeed > 1.0) {
-                        landingTicks = 4;
-                        animationDistance = 0;
-                    }
-                    fallSpeed = 0;
-                    grounded = true;
-                    animationDistance += distance;
-                    return;
+            List<Platform> platforms = level().platforms();
+            for (int i = platforms.size() - 1; i >= 0; i--) {
+                Platform platform = platforms.get(i);
+                if (feet > platform.y() || nextFeet < platform.y() || !platform.supports(x, HALF_WIDTH, tick)) {
+                    continue;
                 }
+                int age = collapseAge(i);
+                if (age >= platform.dropDelay()) {
+                    continue;
+                }
+                if (platform.canDrop() && age < 0) {
+                    dropStartedAt[i] = tick;
+                }
+                feet = platform.y();
+                if (fallSpeed > 1.0) {
+                    landingTicks = 4;
+                    animationDistance = 0;
+                }
+                fallSpeed = 0;
+                grounded = true;
+                if (platform.shuttle() != null) {
+                    riding = platform;
+                }
+                animationDistance += distance;
+                return;
             }
         }
         feet = nextFeet;
         fallSpeed += isFalling() ? FALL_GRAVITY : RISE_GRAVITY;
     }
 
-    private boolean touches(double center, int top, int bottom, int halfWidth) {
+    boolean touches(double center, double top, double bottom, double halfWidth) {
         return Math.abs(x - center) < HALF_WIDTH + halfWidth && feet > top && feet - PLAYER_HEIGHT < bottom;
+    }
+
+    boolean touchesDeckHazard(double center, int deckY, int height, double halfWidth) {
+        return feet <= deckY && touches(center, deckY - height, deckY, halfWidth);
+    }
+
+    private boolean touchesEmber(EmberDrop ember) {
+        return switch (ember.phase(tick)) {
+            case FALLING -> {
+                int y = ember.fallingY(tick);
+                yield feet <= ember.floor() && touches(ember.x(), y - EmberDrop.RADIUS,
+                        y + EmberDrop.RADIUS, EmberDrop.RADIUS);
+            }
+            case BURNING -> touchesDeckHazard(ember.x(), ember.floor(), EmberDrop.BURN_HEIGHT, EmberDrop.BURN_HALF_WIDTH);
+            case IDLE, WARNING -> false;
+        };
     }
 
     private void loseLife() {
         lives--;
+        knockoutTick = 0;
+        screen = Screen.DYING;
+    }
+
+    private void finishKnockout() {
         if (lives == 0) {
             screen = Screen.GAME_OVER;
         } else {
+            if (dragon != null) {
+                dragon = new DragonFight();
+                tick = 0;
+            }
             respawn();
-            invincible = 78;
+            invincible = dragon == null ? 78 : 0;
+            screen = Screen.PLAYING;
         }
     }
 
     private void respawn() {
+        Arrays.fill(dropStartedAt, 0);
+        if (combat != null) {
+            combat.clearFire(tick);
+        }
         x = level().spawnX();
         feet = level().platforms().getFirst().y();
         previousX = x;
         previousFeet = feet;
         facing = 1;
         ladder = null;
+        riding = null;
         runSpeed = 0;
         fallSpeed = 0;
         jumpBuffer = 0;

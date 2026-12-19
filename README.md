@@ -1,12 +1,12 @@
 # SKUPPS JUMP !
 
-SKUPPS JUMP ! is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. Climb Signal Tower, Relay Works, and Steam Shaft. Jump over patrol robots and collect every chip to activate each antenna. You have three lives for the run, and your remaining lives and score carry across levels.
+SKUPPS JUMP ! is a black-and-white arcade platformer for Windows with a 16-bit-era pixel-art style. The playtest has ten levels, from Signal Tower to Antenna Keep, followed by a boss fight against Kilohertz. Jump over patrol robots and collect every chip to activate each antenna. You have three lives for the run, and your remaining lives and score carry across levels.
 
 ## Install and play
 
-1. [Download the v0.1.5 Windows x64 installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.1.5/SKUPPS-JUMP-0.1.5-Windows-x64.exe). Java is included.
-2. Open **SKUPPS-JUMP-0.1.5-Windows-x64.exe** and follow the setup prompts.
-3. Open **SKUPPS JUMP !** from the Windows Start menu and press **Enter** to watch the intro. Press **Esc** to skip it.
+1. [Download the v0.2.1 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.2.1-playtest/SKUPPS-JUMP-0.2.1-Playtest-Windows-x64.exe). Java is included.
+2. Open **SKUPPS-JUMP-0.2.1-Playtest-Windows-x64.exe** and follow the setup prompts.
+3. Open **SKUPPS JUMP !** from the Windows Start menu. Choose **New Game** and select a save slot, or choose **Continue** to load a checkpoint.
 
 Skupps tunes to 13.7 FM looking for jazz and gets pulled through a portal into the radio. Collect signal chips and reach the antennas to tune your way home.
 
@@ -14,16 +14,52 @@ Collect three chips and reach the antenna in Signal Tower. Press **Enter** on th
 
 Clear Relay Works to reach Steam Shaft. When a vent gives a warning puff, wait for the steam to stop before crossing.
 
-### Controls
+Static Yard adds spikes and cracked platforms. Jump over the spikes and move off a cracked platform before it drops. Echo Core gives you less time on its cracked platform and combines it with steam and faster patrols.
+
+Press **Enter** after clearing Echo Core to reach **Dead Air**, level 6. Grab the laser near the entrance and tap or hold **X** to fire in the direction Skupps faces. Sentries take two hits. Watch for the lights above each sentry, then jump its shot. Dead Air also has faster-collapsing platforms, more spikes, and six chips to find before the antenna opens.
+
+Press **Enter** after Dead Air to reach **Signal Press**, level 7. Skupps keeps his laser. Crushers flash before slamming down and can block shots from either side. Wait for them to lift, then run underneath. Tighter jumps, quicker sentries, and seven chips stand between you and the antenna.
+
+When Skupps loses a life, he tumbles and the screen fades to black before he respawns or the Game Over screen appears.
+
+Clear Signal Press and press **Enter** to reach **Ember Relay**, level 8. Keep using **X** to fire your laser. Watch for blinking drop markers. Falling embers leave a patch of fire on the deck, so wait for an opening before crossing. Reach the antenna with all eight chips to see a new cutscene introducing Kilohertz, the dragon waiting beyond level 10.
+
+Finish the dragon cutscene after Ember Relay and press **Enter** to reach **Carrier Bay**, level 9. Jump onto the shuttle platforms to cross the gaps and reach the chips along their rails. Carrier Bay combines nine chips and seven laser sentries with falling embers and a timed crusher.
+
+Clear Carrier Bay to reach **Antenna Keep**, level 10. Collect ten chips while facing eight fast sentries, a shuttle crossing, and a collapsing platform.
+
+After level 10, enter **Antenna Roost**. Kilohertz shrugs off laser shots. Jump his flames, run underneath when he leaps, and press **Enter** at the bridge switch on the far bank.
+
+Each stage opens with its level number and name. The title clears automatically, or you can skip it with **Enter**, **Space**, or **Esc**. In the dragon cutscene, **Enter** or **Space** advances the scene and **Esc** skips it.
+
+### Saves and settings
+
+- Choose **New Game** to start a run in one of three slots. Choose **Continue** to load a slot. The game saves when you enter a new level.
+- Press **Esc** to pause, then choose **Save Game** or **Save and Exit**. A checkpoint keeps your lives, score, laser, collected chips, and sentry damage. Continue puts Skupps at the start of the saved level.
+- Open **Settings** from the main menu or pause menu to change the display, music volume, and controls. **F11** toggles fullscreen. In **Controls**, select an action and press its new key, or choose **Restore Defaults**.
+
+### Default controls
 
 | Key | Action |
 | --- | --- |
 | Left / Right or A / D | Move |
 | Up / Down or W / S | Climb at a ladder |
 | Space | Jump |
+| X | Fire once Skupps has the laser |
 | Esc or P | Pause or resume |
-| Enter | Start, continue to the next level, resume, or play again |
-| R | Restart |
+| Enter | Confirm a menu choice, continue to the next level, or pull the bridge switch |
+| F11 | Switch between windowed and fullscreen |
+| R | Restart the run |
+
+### Signal Press playtest
+
+![Skupps gets hit by a crusher in Signal Press and tumbles as the screen fades to black](docs/skupps-signal-press-crusher.gif)
+
+[Try the seven-level playtest](https://github.com/SkuppaCodes112/jump-man/releases/tag/v0.1.8-playtest)
+
+### Static Yard playtest
+
+![Skupps jumps over spikes, then leaves a cracked platform as it falls in Static Yard](docs/skupps-static-yard-playtest.gif)
 
 ### Signal Press playtest
 
@@ -60,7 +96,7 @@ Clear Relay Works to reach Steam Shaft. When a vent gives a warning puff, wait f
 1. Choose **File → Open**, select `pom.xml`, and open it as a project.
 2. Set **Project SDK** to JDK 21 or later under **File → Project Structure → Project**. Temurin 25 works with this project.
 3. Open `src/main/java/jumpman/Main.java` and click the green triangle next to `main`.
-4. Press **Enter** to watch Skupps tune to 13.7 FM and get pulled into the radio. Use **Enter** or **Space** to advance, or press **Esc** to skip to the game.
+4. Choose **New Game** and a save slot to watch Skupps tune to 13.7 FM. Use **Enter** or **Space** to advance the intro, or press **Esc** to skip it.
 
 ## Build a Windows executable
 

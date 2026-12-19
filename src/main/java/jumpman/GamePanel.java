@@ -7,47 +7,85 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.LinkedHashSet;
 import java.util.SequencedSet;
+import java.util.function.Consumer;
 import javax.swing.AbstractAction;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import jumpman.GameData.Control;
 
 final class GamePanel extends JPanel {
     private static final long STEP_NS = 1_000_000_000L / 60;
 
     private final Game game = new Game();
+    private final GameData data;
+    private final Consumer<Boolean> displayMode;
+    private final ArcadeMusic music = new ArcadeMusic();
+    private final GameMenu menu;
     private final SequencedSet<Integer> pressed = new LinkedHashSet<>();
     private final Timer timer = new Timer(8, event -> update());
     private long nextTick;
     private boolean windowFocused = true;
     private boolean jumpRequested;
+    private boolean fireRequested;
     private double renderProgress = 1.0;
+    private int activeSlot = -1;
+    private String saveNotice = "";
 
-    GamePanel() {
+    GamePanel(GameData data, Consumer<Boolean> displayMode) {
+        this.data = data;
+        this.displayMode = displayMode;
+        menu = new GameMenu(this, data);
+        music.setVolume(data.volume());
         setBackground(Color.BLACK);
         setPreferredSize(new Dimension(Game.WIDTH * 3, Game.HEIGHT * 3));
         bind(KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_UP, KeyEvent.VK_DOWN,
-                KeyEvent.VK_A, KeyEvent.VK_D, KeyEvent.VK_W, KeyEvent.VK_S,
-                KeyEvent.VK_SPACE, KeyEvent.VK_ENTER, KeyEvent.VK_ESCAPE, KeyEvent.VK_P, KeyEvent.VK_R);
+                KeyEvent.VK_SPACE, KeyEvent.VK_ENTER, KeyEvent.VK_ESCAPE, KeyEvent.VK_F11);
+        for (int letter = KeyEvent.VK_A; letter <= KeyEvent.VK_Z; letter++) {
+            bind(letter);
+        }
+        for (int digit = KeyEvent.VK_0; digit <= KeyEvent.VK_9; digit++) {
+            bind(digit);
+        }
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent event) {
+                if (SwingUtilities.isLeftMouseButton(event) && menu.open()) {
+                    int scale = screenScale();
+                    int x = Math.floorDiv(event.getX() - (getWidth() - scale * Game.WIDTH) / 2, scale);
+                    int y = Math.floorDiv(event.getY() - (getHeight() - scale * Game.HEIGHT) / 2, scale);
+                    menu.click(x, y);
+                }
+            }
+        });
     }
 
     void startLoop() {
         nextTick = System.nanoTime();
+        music.start();
         timer.start();
     }
 
     void pauseOnFocusLoss() {
         windowFocused = false;
+        music.setFocused(false);
         pressed.clear();
         jumpRequested = false;
-        game.pause();
+        fireRequested = false;
+        if (game.screen == Game.Screen.PLAYING) {
+            pauseGame();
+        }
         repaint();
     }
 
     void restoreFocus() {
         windowFocused = true;
+        music.setFocused(true);
     }
 
     private void update() {
@@ -55,24 +93,27 @@ final class GamePanel extends JPanel {
         // Limit catch-up after the window or JVM has stalled.
         nextTick = Math.max(nextTick, now - 4 * STEP_NS);
         while (nextTick <= now) {
-            if (windowFocused) {
-                int horizontal = direction(KeyEvent.VK_LEFT, KeyEvent.VK_A, KeyEvent.VK_RIGHT, KeyEvent.VK_D);
-                int vertical = direction(KeyEvent.VK_UP, KeyEvent.VK_W, KeyEvent.VK_DOWN, KeyEvent.VK_S);
-                game.step(new Game.Input(horizontal, vertical, jumpRequested));
+            if (windowFocused && (!menu.open() || game.screen == Game.Screen.TITLE)) {
+                int horizontal = direction(Control.LEFT, Control.RIGHT);
+                int vertical = direction(Control.UP, Control.DOWN);
+                boolean fire = fireRequested || pressed.stream().anyMatch(key -> data.action(key) == Control.FIRE);
+                game.step(new Game.Input(horizontal, vertical, jumpRequested, fire));
             }
             jumpRequested = false;
+            fireRequested = false;
             nextTick += STEP_NS;
         }
         renderProgress = Math.clamp(1.0 - (nextTick - now) / (double) STEP_NS, 0.0, 1.0);
         repaint();
     }
 
-    private int direction(int negativeArrow, int negativeLetter, int positiveArrow, int positiveLetter) {
+    private int direction(Control negative, Control positive) {
         for (int key : pressed.reversed()) {
-            if (key == negativeArrow || key == negativeLetter) {
+            Control action = data.action(key);
+            if (action == negative) {
                 return -1;
             }
-            if (key == positiveArrow || key == positiveLetter) {
+            if (action == positive) {
                 return 1;
             }
         }
@@ -88,8 +129,10 @@ final class GamePanel extends JPanel {
                     @Override
                     public void actionPerformed(ActionEvent event) {
                         if (released) {
-                            pressed.remove(key);
-                        } else if (pressed.add(key)) {
+                            if (pressed.remove(key) && key == KeyEvent.VK_F11) {
+                                menu.displayChanged(toggleFullscreen());
+                            }
+                        } else if (pressed.add(key) && key != KeyEvent.VK_F11) {
                             keyPressed(key);
                         }
                     }
@@ -99,46 +142,153 @@ final class GamePanel extends JPanel {
     }
 
     private void keyPressed(int key) {
+        if (menu.open()) {
+            menu.keyPressed(key);
+            return;
+        }
+        if (key == KeyEvent.VK_R && activeSlot >= 0) {
+            if (game.screen == Game.Screen.PLAYING) {
+                pauseGame();
+            }
+            menu.restart();
+            return;
+        }
+        if (game.screen == Game.Screen.PLAYING) {
+            if (key == KeyEvent.VK_ESCAPE || key == KeyEvent.VK_P) {
+                pauseGame();
+            } else if (key == KeyEvent.VK_ENTER) {
+                game.pullBridgeSwitch();
+            } else {
+                Control action = data.action(key);
+                jumpRequested |= action == Control.JUMP;
+                fireRequested |= action == Control.FIRE;
+            }
+            return;
+        }
         switch (key) {
-            case KeyEvent.VK_ENTER -> {
+            case KeyEvent.VK_ENTER, KeyEvent.VK_SPACE -> {
                 switch (game.screen) {
-                    case TITLE -> game.beginIntro();
                     case INTRO -> game.advanceIntro();
-                    case CLEARED, GAME_OVER -> game.start();
-                    case LEVEL_CLEAR -> game.continueToNextLevel();
-                    case PAUSED -> game.resume();
-                    case PLAYING -> { }
+                    case LEVEL_TITLE -> game.dismissLevelTitle();
+                    case DRAGON_TEASER -> game.advanceDragonTeaser();
+                    case CLEARED, GAME_OVER -> returnToTitle();
+                    case LEVEL_CLEAR -> continuePlaying();
+                    case TITLE, PAUSED, PLAYING, DYING, BRIDGE_COLLAPSE -> { }
                 }
             }
-            case KeyEvent.VK_ESCAPE, KeyEvent.VK_P -> {
-                if (game.screen == Game.Screen.INTRO && key == KeyEvent.VK_ESCAPE) {
-                    game.start();
-                } else if (game.screen == Game.Screen.PAUSED) {
-                    game.resume();
-                } else {
-                    game.pause();
-                }
-                jumpRequested = false;
-            }
-            case KeyEvent.VK_R -> {
-                jumpRequested = false;
-                game.start();
-            }
-            case KeyEvent.VK_SPACE -> {
-                if (game.screen == Game.Screen.INTRO) {
-                    game.advanceIntro();
-                } else {
-                    jumpRequested = game.screen == Game.Screen.PLAYING;
+            case KeyEvent.VK_ESCAPE -> {
+                switch (game.screen) {
+                    case INTRO -> game.start();
+                    case DRAGON_TEASER -> game.finishLevel();
+                    case LEVEL_TITLE -> game.dismissLevelTitle();
+                    case CLEARED, GAME_OVER -> returnToTitle();
+                    case TITLE, PAUSED, PLAYING, DYING, LEVEL_CLEAR, BRIDGE_COLLAPSE -> { }
                 }
             }
             default -> { }
         }
     }
 
+    private void pauseGame() {
+        jumpRequested = false;
+        fireRequested = false;
+        game.pause();
+        menu.pause(saveNotice);
+    }
+
+    void resumeGame() {
+        menu.close();
+        game.resume();
+    }
+
+    boolean startNewSlot(int slot) {
+        if (!data.saveSlot(slot, new Game().checkpoint())) {
+            return false;
+        }
+        activeSlot = slot;
+        saveNotice = "";
+        game.beginIntro();
+        menu.close();
+        return true;
+    }
+
+    boolean restartCurrentSlot() {
+        if (activeSlot < 0 || !data.saveSlot(activeSlot, new Game().checkpoint())) {
+            return false;
+        }
+        saveNotice = "";
+        game.start();
+        menu.close();
+        return true;
+    }
+
+    void cancelRestart() {
+        if (game.screen == Game.Screen.PAUSED) {
+            menu.pause(saveNotice);
+        } else {
+            menu.close();
+        }
+    }
+
+    void loadSlot(int slot, Game.Checkpoint checkpoint) {
+        activeSlot = slot;
+        saveNotice = "";
+        game.load(checkpoint);
+        menu.close();
+    }
+
+    boolean saveProgress() {
+        boolean saved = activeSlot >= 0 && data.saveSlot(activeSlot, game.checkpoint());
+        saveNotice = saved ? "" : "COULD NOT SAVE GAME";
+        return saved;
+    }
+
+    private void continuePlaying() {
+        game.continueToNextLevel();
+        saveProgress();
+    }
+
+    void returnToTitle() {
+        activeSlot = -1;
+        saveNotice = "";
+        game.returnToTitle();
+        menu.title();
+    }
+
+    void quit() {
+        var window = SwingUtilities.getWindowAncestor(this);
+        if (window != null) {
+            window.dispatchEvent(new java.awt.event.WindowEvent(window, java.awt.event.WindowEvent.WINDOW_CLOSING));
+        }
+    }
+
+    boolean toggleFullscreen() {
+        if (!data.setFullscreen(!data.fullscreen())) {
+            return false;
+        }
+        pressed.clear();
+        jumpRequested = false;
+        fireRequested = false;
+        displayMode.accept(data.fullscreen());
+        return true;
+    }
+
+    boolean setMusicVolume(int amount) {
+        if (!data.setVolume(amount)) {
+            return false;
+        }
+        music.setVolume(data.volume());
+        return true;
+    }
+
+    private int screenScale() {
+        return Math.max(1, Math.min(getWidth() / Game.WIDTH, getHeight() / Game.HEIGHT));
+    }
+
     @Override
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
-        int scale = Math.max(1, Math.min(getWidth() / Game.WIDTH, getHeight() / Game.HEIGHT));
+        int scale = screenScale();
         int width = scale * Game.WIDTH;
         int height = scale * Game.HEIGHT;
         Graphics2D pixels = (Graphics2D) graphics.create();
@@ -148,7 +298,10 @@ final class GamePanel extends JPanel {
         pixels.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         double progress = game.screen == Game.Screen.PLAYING ? renderProgress : 1.0;
-        PixelArt.draw(pixels, game, progress);
+        PixelArt.draw(pixels, game, progress, data);
+        if (menu.open()) {
+            menu.draw(pixels);
+        }
         pixels.dispose();
     }
 }
