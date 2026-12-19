@@ -4,8 +4,8 @@ SKUPPS JUMP ! is a black-and-white arcade platformer for Windows with a 16-bit-e
 
 ## Install and play
 
-1. [Download the v0.2.1 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.2.1-playtest/SKUPPS-JUMP-0.2.1-Playtest-Windows-x64.exe). Java is included.
-2. Open **SKUPPS-JUMP-0.2.1-Playtest-Windows-x64.exe** and follow the setup prompts.
+1. [Download the v0.2.2 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.2.2-playtest/SKUPPS-JUMP-0.2.2-Playtest-Windows-x64.exe). Java is included.
+2. Open **SKUPPS-JUMP-0.2.2-Playtest-Windows-x64.exe** and follow the setup prompts.
 3. Open **SKUPPS JUMP !** from the Windows Start menu. Choose **New Game** and select a save slot, or choose **Continue** to load a checkpoint.
 
 Skupps tunes to 13.7 FM looking for jazz and gets pulled through a portal into the radio. Collect signal chips and reach the antennas to tune your way home.
@@ -55,7 +55,7 @@ Each stage opens with its level number and name. The title clears automatically,
 
 ![Skupps runs beneath Kilohertz and pulls the switch to drop the bridge in Antenna Roost](docs/skupps-kilohertz-boss-50fps.gif)
 
-[Try the full-game playtest](https://github.com/SkuppaCodes112/jump-man/releases/tag/v0.2.1-playtest)
+[Try the full-game playtest](https://github.com/SkuppaCodes112/jump-man/releases/tag/v0.2.2-playtest)
 
 ### Signal Press playtest
 
