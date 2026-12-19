@@ -63,6 +63,10 @@ Each stage opens with its level number and name. The title clears automatically,
 
 [Try the full-game playtest](https://github.com/SkuppaCodes112/jump-man/releases/tag/v0.2.4-playtest)
 
+### Ending preview
+
+![The radio spits Skupps back into his room and he gives the trip one star](docs/skupps-radio-ending-v024.gif)
+
 ### Signal Press playtest
 
 ![Skupps gets hit by a crusher in Signal Press and tumbles as the screen fades to black](docs/skupps-signal-press-crusher.gif)
