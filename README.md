@@ -4,8 +4,8 @@ SKUPPS JUMP ! is a black-and-white arcade platformer for Windows with a 16-bit-e
 
 ## Install and play
 
-1. [Download the v0.2.3 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.2.3-playtest/SKUPPS-JUMP-0.2.3-Playtest-Windows-x64.exe). Java is included.
-2. Open **SKUPPS-JUMP-0.2.3-Playtest-Windows-x64.exe** and follow the setup prompts.
+1. [Download the v0.2.4 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.2.4-playtest/SKUPPS-JUMP-0.2.4-Playtest-Windows-x64.exe). Java is included.
+2. Open **SKUPPS-JUMP-0.2.4-Playtest-Windows-x64.exe** and follow the setup prompts.
 3. Open **SKUPPS JUMP !** from the Windows Start menu. Choose **New Game** and select a save slot, or choose **Continue** to load a checkpoint.
 
 Skupps tunes to 13.7 FM looking for jazz and gets pulled through a portal into the radio. Collect signal chips and reach the antennas to tune your way home.
@@ -30,7 +30,9 @@ Clear Carrier Bay to reach **Antenna Keep**, level 10. Collect ten chips while f
 
 After level 10, enter **Antenna Roost**. Kilohertz shrugs off laser shots. Jump his flames, run underneath when he leaps, and press **Enter** at the bridge switch on the far bank.
 
-Each stage opens with its level number and name. The title clears automatically, or you can skip it with **Enter**, **Space**, or **Esc**. In the dragon cutscene, **Enter** or **Space** advances the scene and **Esc** skips it.
+After the bridge falls, the ending cutscene plays automatically before **Game Clear**.
+
+Each stage opens with its level number and name. The title clears automatically, or you can skip it with **Enter**, **Space**, or **Esc**. In the cutscenes, **Enter** or **Space** advances the scene and **Esc** skips it.
 
 ### Saves and settings
 
@@ -59,7 +61,7 @@ Each stage opens with its level number and name. The title clears automatically,
 
 ![Skupps runs beneath Kilohertz and pulls the switch to drop the bridge in Antenna Roost](docs/skupps-kilohertz-boss-50fps.gif)
 
-[Try the full-game playtest](https://github.com/SkuppaCodes112/jump-man/releases/tag/v0.2.3-playtest)
+[Try the full-game playtest](https://github.com/SkuppaCodes112/jump-man/releases/tag/v0.2.4-playtest)
 
 ### Signal Press playtest
 
