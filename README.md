@@ -51,6 +51,12 @@ Each stage opens with its level number and name. The title clears automatically,
 | F11 | Switch between windowed and fullscreen |
 | R | Restart the run |
 
+### Kilohertz boss fight
+
+![Skupps runs beneath Kilohertz and pulls the switch to drop the bridge in Antenna Roost](docs/skupps-kilohertz-boss.gif)
+
+[Try the full-game playtest](https://github.com/SkuppaCodes112/jump-man/releases/tag/v0.2.1-playtest)
+
 ### Signal Press playtest
 
 ![Skupps gets hit by a crusher in Signal Press and tumbles as the screen fades to black](docs/skupps-signal-press-crusher.gif)
