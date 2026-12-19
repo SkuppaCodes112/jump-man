@@ -61,6 +61,16 @@ final class PixelArt {
             Cinema.drawDragonTeaser(g, game.dragonScene, game.sceneTick, sceneTime);
             return;
         }
+        if (game.screen == Game.Screen.ENDING) {
+            Cinema.drawEnding(g, game.endingScene, game.sceneTick, sceneTime);
+            return;
+        }
+        if (game.screen == Game.Screen.CLEARED) {
+            Cinema.drawHomeBackdrop(g);
+            drawCard(g, "HOME SIGNAL FOUND", "GAME CLEAR", 2,
+                    "FINAL SCORE " + score(game), "NEXT TIME - A PLAYLIST.", "ENTER FOR MAIN MENU");
+            return;
+        }
         Level level = game.level();
         BufferedImage stage = STAGES.computeIfAbsent(level, PixelArt::createStage);
         if (game.screen == Game.Screen.LEVEL_TITLE) {
@@ -138,11 +148,9 @@ final class PixelArt {
                 }
                 drawCard(g, level.name(), "LEVEL CLEAR", 2, "NEXT - " + next.name(), hint, "ENTER TO CONTINUE");
             }
-            case CLEARED -> drawCard(g, "HOME SIGNAL FOUND", "GAME CLEAR", 2,
-                    "FINAL SCORE " + score(game), "NEXT TIME - A PLAYLIST.", "ENTER FOR MAIN MENU");
             case GAME_OVER -> drawCard(g, "SIGNAL LOST", "GAME OVER", 3,
                     "FINAL SCORE " + score(game), "", "ENTER FOR MAIN MENU");
-            case TITLE, INTRO, LEVEL_TITLE, DRAGON_TEASER, PLAYING, PAUSED, BRIDGE_COLLAPSE -> { }
+            case TITLE, INTRO, LEVEL_TITLE, DRAGON_TEASER, PLAYING, PAUSED, BRIDGE_COLLAPSE, ENDING, CLEARED -> { }
         }
     }
 

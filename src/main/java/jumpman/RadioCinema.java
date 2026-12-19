@@ -97,6 +97,79 @@ final class RadioCinema {
         }
     }
 
+    static void signOff(Graphics2D g, double time) {
+        fill(g, SHADOW, 13, 14, 294, 130);
+        DragonArenaArt.drawEndingBank(g, (int) time);
+
+        double opening = ease(time, 87, 130) * (1 - ease(time, 191, 224));
+        double travel = ease(time, 123, 194);
+        double portalX = 171;
+        double portalY = 75;
+        if (opening > 0) {
+            g.setColor(MID);
+            for (int i = 0; i < 7; i++) {
+                double drift = (time * 1.3 + i * 19) % 106;
+                double x = portalX + 126 - drift;
+                double y = portalY + (i - 3) * (19 - drift / 9);
+                g.draw(new Line2D.Double(x, y, x + 12 * opening, y));
+            }
+            vortex(g, time, portalX, portalY, opening * 25, opening * 46);
+        }
+
+        if (travel < 1) {
+            Graphics2D figure = (Graphics2D) g.create();
+            figure.translate(251 - (251 - portalX) * travel, 0);
+            figure.scale(-1, 1);
+            double reaction = ease(time, 87, 116);
+            Pose pose = SkuppsCinemaArt.SMIRK.toward(SkuppsCinemaArt.BRACE, reaction)
+                    .toward(flailing(time), travel);
+            SkuppsCinemaArt.draw(figure, 0, 102 - 27 * travel - 15 * Math.sin(Math.PI * travel),
+                    1.04 - 0.99 * travel, 1.6 * travel - 0.13 * reaction, opening, pose,
+                    time < 100 ? Face.SMUG : Face.ALARMED, time > 59 && time < 64);
+            figure.dispose();
+        }
+    }
+
+    static void backHome(Graphics2D g, double time) {
+        double swell = ease(time, 8, 39) * (1 - ease(time, 52, 94));
+        room(g, swell);
+        String station = time < 98 ? PORTAL_STATION : STATIONS[0];
+        radio(g, station, Math.PI * 2.4 * (1 - ease(time, 91, 109)), swell);
+        if (swell > 0) {
+            double x = SPEAKER_X - 7 * swell;
+            double y = SPEAKER_Y - 9 * swell;
+            vortex(g, -time, x, y, 22 * swell, 35 * swell);
+        }
+        if (time > 33 && time < 58) {
+            text(g, "PTOO!", 229, 30 - (int) ((time - 33) / 5), 2, WHITE);
+        }
+
+        if (time >= 31) {
+            double flight = Math.clamp((time - 31) / 53, 0.0, 1.0);
+            double travel = 1 - (1 - flight) * (1 - flight);
+            double landing = ease(time, 74, 84);
+            double rise = ease(time, 97, 129);
+            double shrug = ease(time, 153, 170);
+            double hipX = SPEAKER_X - 154 * travel;
+            double hipY = 97 + 17 * flight - 48 * Math.sin(Math.PI * flight) - 13 * rise;
+            Pose pose = flailing(time).toward(SkuppsCinemaArt.CROUCH, landing)
+                    .toward(SkuppsCinemaArt.REST, rise).toward(SkuppsCinemaArt.SMIRK, shrug);
+            Face face = flight < 1 ? Face.ALARMED : shrug < 0.5 ? Face.DAZED : Face.SMUG;
+            SkuppsCinemaArt.draw(g, hipX, hipY, 0.08 + 1.03 * travel,
+                    -1.05 - (Math.PI * 2 - 1.05) * flight, swell, pose, face, time > 92 && time < 97);
+            if (time >= 84 && time < 105) {
+                skidDust(g, hipX - 2, 124, time, 1 - ease(time, 87, 105));
+            }
+        }
+        if (time >= 89) {
+            double roll = Math.clamp((time - 89) / 48, 0.0, 1.0);
+            double travel = 1 - (1 - roll) * (1 - roll);
+            double bounce = Math.abs(Math.sin(Math.PI * roll * 2)) * (1 - roll);
+            drawRecord(g, SPEAKER_X - 101 * travel, 97 + 24 * travel - 20 * bounce,
+                    -Math.PI * 2 * travel, 0.24 + 0.48 * travel);
+        }
+    }
+
     private static Pose flailing(double time) {
         double swing = Math.sin(time / 5);
         return new Pose(new Point(-32 + swing * 6, -23 + swing * 8),
@@ -195,17 +268,21 @@ final class RadioCinema {
         }
         double lift = ease(time, 32, 118);
         if (lift > 0 && lift < 1) {
-            Graphics2D record = (Graphics2D) g.create();
-            record.translate(77 + (x - 77) * lift, 95 - 47 * Math.sin(lift * Math.PI));
-            record.rotate(lift * 9);
-            record.scale(1 - lift, 1 - lift);
-            record.setColor(BLACK);
-            record.fillOval(-12, -9, 24, 18);
-            record.setColor(BRIGHT);
-            record.drawOval(-12, -9, 24, 18);
-            record.drawOval(-4, -3, 8, 6);
-            record.dispose();
+            drawRecord(g, 77 + (x - 77) * lift, 95 - 47 * Math.sin(lift * Math.PI), lift * 9, 1 - lift);
         }
+    }
+
+    private static void drawRecord(Graphics2D g, double x, double y, double angle, double scale) {
+        Graphics2D record = (Graphics2D) g.create();
+        record.translate(x, y);
+        record.rotate(angle);
+        record.scale(scale, scale);
+        record.setColor(BLACK);
+        record.fillOval(-12, -9, 24, 18);
+        record.setColor(BRIGHT);
+        record.drawOval(-12, -9, 24, 18);
+        record.drawOval(-4, -3, 8, 6);
+        record.dispose();
     }
 
     private static void vortex(Graphics2D g, double time, double x, double y, double rx, double ry) {

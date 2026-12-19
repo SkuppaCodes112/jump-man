@@ -87,6 +87,29 @@ final class Cinema {
         }
     }
 
+    static void drawEnding(Graphics2D g, Game.EndingScene scene, int tick, double time) {
+        Graphics2D shot = openShot(g);
+        switch (scene) {
+            case SIGN_OFF -> RadioCinema.signOff(shot, time);
+            case BACK_HOME -> RadioCinema.backHome(shot, time);
+        }
+        finishShot(g, shot, time);
+
+        switch (scene) {
+            case SIGN_OFF -> dialogue(g, tick, 86, "SKUPPS - GUESS I WON THE REQUEST HOUR.", "RADIO - RETURNING ONE UNPAID GUEST.");
+            case BACK_HOME -> dialogue(g, tick, 138, "RADIO - PLEASE RATE YOUR EXIT.", "SKUPPS - ONE STAR. TOO MANY DRAGONS.");
+        }
+    }
+
+    static void drawHomeBackdrop(Graphics2D g) {
+        fill(g, BLACK, 0, 0, Game.WIDTH, Game.HEIGHT);
+        Graphics2D room = (Graphics2D) g.create();
+        room.translate(0, 40);
+        room.clipRect(13, 14, 294, 130);
+        RadioCinema.backHome(room, 250);
+        room.dispose();
+    }
+
     private static Graphics2D openShot(Graphics2D g) {
         fill(g, BLACK, 0, 0, Game.WIDTH, Game.HEIGHT);
         Graphics2D shot = (Graphics2D) g.create();

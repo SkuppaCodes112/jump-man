@@ -171,6 +171,7 @@ final class GamePanel extends JPanel {
                     case INTRO -> game.advanceIntro();
                     case LEVEL_TITLE -> game.dismissLevelTitle();
                     case DRAGON_TEASER -> game.advanceDragonTeaser();
+                    case ENDING -> game.advanceEnding();
                     case CLEARED, GAME_OVER -> returnToTitle();
                     case LEVEL_CLEAR -> continuePlaying();
                     case TITLE, PAUSED, PLAYING, DYING, BRIDGE_COLLAPSE -> { }
@@ -180,6 +181,7 @@ final class GamePanel extends JPanel {
                 switch (game.screen) {
                     case INTRO -> game.start();
                     case DRAGON_TEASER -> game.finishLevel();
+                    case ENDING -> game.finishEnding();
                     case LEVEL_TITLE -> game.dismissLevelTitle();
                     case CLEARED, GAME_OVER -> returnToTitle();
                     case TITLE, PAUSED, PLAYING, DYING, LEVEL_CLEAR, BRIDGE_COLLAPSE -> { }
@@ -298,7 +300,7 @@ final class GamePanel extends JPanel {
         pixels.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         double progress = switch (game.screen) {
-            case PLAYING, INTRO, DRAGON_TEASER -> windowFocused ? renderProgress : 1.0;
+            case PLAYING, INTRO, DRAGON_TEASER, ENDING -> windowFocused ? renderProgress : 1.0;
             default -> 1.0;
         };
         PixelArt.draw(pixels, game, progress, data);

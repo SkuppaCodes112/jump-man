@@ -36,7 +36,7 @@ final class DragonArenaArt {
     static void draw(Graphics2D g, Game game, double renderTick) {
         int floor = DragonFight.FLOOR;
         DragonFight dragon = game.dragon;
-        boolean pulling = game.screen == Game.Screen.BRIDGE_COLLAPSE || game.screen == Game.Screen.CLEARED;
+        boolean pulling = game.screen == Game.Screen.BRIDGE_COLLAPSE;
         int age = pulling ? game.sceneTick : 0;
         int lavaTick = game.tick + age;
         fill(g, DIM, 56, 184, 210, 15);
@@ -106,6 +106,25 @@ final class DragonArenaArt {
         } else if (!pulled) {
             text(g, "SWITCH", 264, floor - 34, 1, BRIGHT);
         }
+    }
+
+    static void drawEndingBank(Graphics2D g, int time) {
+        Graphics2D backdrop = (Graphics2D) g.create();
+        backdrop.translate(0, -30);
+        drawBackdrop(backdrop);
+        backdrop.dispose();
+
+        int floor = 124;
+        fill(g, DIM, 14, floor, 51, 20);
+        fill(g, DIM, 215, floor, 92, 20);
+        fill(g, MID, 14, floor, 51, 2);
+        fill(g, MID, 215, floor, 92, 2);
+        fill(g, DIM, 65, 138, 150, 6);
+        for (int x = 68; x < 210; x += 8) {
+            int wave = (x / 8 + time / 5) % 4;
+            fill(g, MID, x, 139 + wave, 6, 1);
+        }
+        drawSwitch(g, floor, true, false);
     }
 
     private static void drawDragon(Graphics2D g, int x, int feet, int facing, int tick, int fall) {

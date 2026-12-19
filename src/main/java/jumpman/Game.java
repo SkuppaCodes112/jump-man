@@ -38,9 +38,10 @@ final class Game {
     private static final int LEVEL_TITLE_TICKS = 96;
     private static final int PLATFORM_REBUILD_TICKS = 145;
 
-    enum Screen { TITLE, INTRO, LEVEL_TITLE, PLAYING, DYING, PAUSED, LEVEL_CLEAR, DRAGON_TEASER, BRIDGE_COLLAPSE, CLEARED, GAME_OVER }
+    enum Screen { TITLE, INTRO, LEVEL_TITLE, PLAYING, DYING, PAUSED, LEVEL_CLEAR, DRAGON_TEASER, BRIDGE_COLLAPSE, ENDING, CLEARED, GAME_OVER }
     enum IntroScene { TUNING, PORTAL, ON_AIR }
     enum DragonScene { TRANSMISSION, REVEAL, BRIDGE }
+    enum EndingScene { SIGN_OFF, BACK_HOME }
 
     record Input(int horizontal, int vertical, boolean jump, boolean fire) {}
 
@@ -71,6 +72,7 @@ final class Game {
     Screen screen = Screen.TITLE;
     IntroScene introScene = IntroScene.TUNING;
     DragonScene dragonScene = DragonScene.TRANSMISSION;
+    EndingScene endingScene = EndingScene.SIGN_OFF;
     int sceneTick;
     int knockoutTick;
     double x;
@@ -143,6 +145,20 @@ final class Game {
 
     void finishLevel() {
         screen = levelIndex + 1 < LEVELS.size() ? Screen.LEVEL_CLEAR : Screen.CLEARED;
+    }
+
+    void advanceEnding() {
+        switch (endingScene) {
+            case SIGN_OFF -> {
+                endingScene = EndingScene.BACK_HOME;
+                sceneTick = 0;
+            }
+            case BACK_HOME -> finishEnding();
+        }
+    }
+
+    void finishEnding() {
+        screen = Screen.CLEARED;
     }
 
     void start() {
@@ -273,7 +289,15 @@ final class Game {
         }
         if (screen == Screen.BRIDGE_COLLAPSE) {
             if (++sceneTick == DragonFight.COLLAPSE_TICKS) {
-                screen = Screen.CLEARED;
+                endingScene = EndingScene.SIGN_OFF;
+                sceneTick = 0;
+                screen = Screen.ENDING;
+            }
+            return;
+        }
+        if (screen == Screen.ENDING) {
+            if (++sceneTick >= CUTSCENE_PANEL_TICKS) {
+                advanceEnding();
             }
             return;
         }
