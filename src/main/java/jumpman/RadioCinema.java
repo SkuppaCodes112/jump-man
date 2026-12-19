@@ -26,7 +26,11 @@ final class RadioCinema {
     private static final String[] STATIONS = {"88.1 FM", "95.5 FM", "101.7 FM", PORTAL_STATION};
     private static final int SPEAKER_X = 268;
     private static final int SPEAKER_Y = 97;
+    private static final int ROOM_FLOOR = 124;
     private static final double ACTOR_SCALE = 1.14;
+    private static final int HOME_LAUNCH = 30;
+    private static final int HOME_LANDING = 86;
+    private static final double HOME_SCALE = 1.11;
 
     private RadioCinema() {}
 
@@ -144,22 +148,8 @@ final class RadioCinema {
             text(g, "PTOO!", 229, 30 - (int) ((time - 33) / 5), 2, WHITE);
         }
 
-        if (time >= 31) {
-            double flight = Math.clamp((time - 31) / 53, 0.0, 1.0);
-            double travel = 1 - (1 - flight) * (1 - flight);
-            double landing = ease(time, 74, 84);
-            double rise = ease(time, 97, 129);
-            double shrug = ease(time, 153, 170);
-            double hipX = SPEAKER_X - 154 * travel;
-            double hipY = 97 + 17 * flight - 48 * Math.sin(Math.PI * flight) - 13 * rise;
-            Pose pose = flailing(time).toward(SkuppsCinemaArt.CROUCH, landing)
-                    .toward(SkuppsCinemaArt.REST, rise).toward(SkuppsCinemaArt.SMIRK, shrug);
-            Face face = flight < 1 ? Face.ALARMED : shrug < 0.5 ? Face.DAZED : Face.SMUG;
-            SkuppsCinemaArt.draw(g, hipX, hipY, 0.08 + 1.03 * travel,
-                    -1.05 - (Math.PI * 2 - 1.05) * flight, swell, pose, face, time > 92 && time < 97);
-            if (time >= 84 && time < 105) {
-                skidDust(g, hipX - 2, 124, time, 1 - ease(time, 87, 105));
-            }
+        if (time > HOME_LAUNCH) {
+            drawHomeLanding(g, time, swell);
         }
         if (time >= 89) {
             double roll = Math.clamp((time - 89) / 48, 0.0, 1.0);
@@ -167,6 +157,38 @@ final class RadioCinema {
             double bounce = Math.abs(Math.sin(Math.PI * roll * 2)) * (1 - roll);
             drawRecord(g, SPEAKER_X - 101 * travel, 97 + 24 * travel - 20 * bounce,
                     -Math.PI * 2 * travel, 0.24 + 0.48 * travel);
+        }
+    }
+
+    private static void drawHomeLanding(Graphics2D g, double time, double light) {
+        double launchX = SPEAKER_X - 7;
+        double launchY = SPEAKER_Y - 9;
+        double skid = ease(time, HOME_LAUNCH, 96);
+        double hipX = launchX + (114 - launchX) * skid;
+        double flight = ease(time, HOME_LAUNCH, HOME_LANDING);
+        double turn = ease(time, HOME_LAUNCH + 4, HOME_LANDING - 6);
+        double scale = HOME_SCALE * ease(time, HOME_LAUNCH, 59);
+
+        double compression = ease(time, HOME_LANDING, 95) * (1 - ease(time, 97, 128));
+        double shrug = ease(time, 153, 170);
+        Pose planted = SkuppsCinemaArt.REST.toward(SkuppsCinemaArt.CROUCH, compression)
+                .toward(SkuppsCinemaArt.SMIRK, shrug);
+        Pose pose = flailing(time).toward(planted, ease(time, 67, HOME_LANDING));
+        double floorHip = SkuppsCinemaArt.hipYOnFloor(planted, HOME_SCALE, ROOM_FLOOR);
+        double hipY = launchY + (floorHip - launchY) * flight - 43 * Math.sin(Math.PI * flight);
+        Face face = time < HOME_LANDING ? Face.ALARMED : shrug < 0.5 ? Face.DAZED : Face.SMUG;
+
+        double contact = ease(time, 68, HOME_LANDING);
+        if (contact > 0) {
+            double width = 32 * Math.sqrt(contact);
+            g.setColor(BLACK);
+            g.fill(new Ellipse2D.Double(hipX - width / 2, ROOM_FLOOR - contact, width, 3 * contact));
+        }
+        SkuppsCinemaArt.draw(g, hipX, hipY, scale, -1.05 - (Math.PI * 2 - 1.05) * turn,
+                light, pose, face, time > 94 && time < 100);
+        if (time > HOME_LANDING && time < 107) {
+            double dust = ease(time, HOME_LANDING, 90) * (1 - ease(time, 94, 107));
+            skidDust(g, hipX - 2, ROOM_FLOOR, time, dust);
         }
     }
 
@@ -212,8 +234,8 @@ final class RadioCinema {
         fill(g, BLACK, 20, 113, 76, 11);
         fill(g, DIM, 20, 113, 76, 2);
         fill(g, MID, 51, 120, 45, 1);
-        fill(g, DIM, 13, 124, 294, 20);
-        fill(g, MID, 13, 124, 294, 1);
+        fill(g, DIM, 13, ROOM_FLOOR, 294, 20);
+        fill(g, MID, 13, ROOM_FLOOR, 294, 1);
         g.setColor(SHADOW);
         g.fillPolygon(new int[]{81, 209, 245, 58}, new int[]{126, 126, 144, 144}, 4);
         for (int x = 26; x < 309; x += 42) {

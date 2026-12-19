@@ -16,6 +16,8 @@ import static jumpman.PixelArt.SHADOW;
 import static jumpman.PixelArt.WHITE;
 
 final class SkuppsCinemaArt {
+    private static final int SOLE_BOTTOM = 4;
+
     enum Face { BORED, ALARMED, DAZED, SMUG }
 
     record Point(double x, double y) {
@@ -45,6 +47,10 @@ final class SkuppsCinemaArt {
             new Point(-13, 17), new Point(11, 17), -0.12);
 
     private SkuppsCinemaArt() {}
+
+    static double hipYOnFloor(Pose pose, double scale, double floor) {
+        return floor - scale * (Math.max(pose.leftFoot().y(), pose.rightFoot().y()) + SOLE_BOTTOM);
+    }
 
     static void draw(Graphics2D g, double x, double y, double scale, double turn, double light,
                      Pose pose, Face expression, boolean blink) {
@@ -79,7 +85,8 @@ final class SkuppsCinemaArt {
 
         Graphics2D shoe = (Graphics2D) g.create();
         shoe.translate(foot.x(), foot.y());
-        outlined(shoe, polygon(-6, -5, 2, -5, 5, -2, 11, 0, 11, 4, -7, 4, -8, 0), front ? BRIGHT : MID);
+        outlined(shoe, polygon(-6, -5, 2, -5, 5, -2, 11, 0, 11, SOLE_BOTTOM, -7, SOLE_BOTTOM, -8, 0),
+                front ? BRIGHT : MID);
         stroke(shoe, new QuadCurve2D.Double(-6, 2, 1, 4, 9, 2), front ? WHITE : BRIGHT, 1.3f);
         stroke(shoe, new QuadCurve2D.Double(0, -3, 3, -2, 5, -1), DIM, 1.4f);
         shoe.dispose();
