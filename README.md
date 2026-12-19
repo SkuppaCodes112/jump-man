@@ -81,7 +81,7 @@ Each stage opens with its level number and name. The title clears automatically,
 
 ### Radio portal preview
 
-![Skupps tunes to 13.7 FM and tumbles into a portal that opens above the radio](docs/skupps-radio-portal.gif)
+![Skupps tumbles into a spinning portal at the 13.7 FM radio speaker](docs/skupps-radio-portal-v022.gif)
 
 ### Gameplay preview
 
