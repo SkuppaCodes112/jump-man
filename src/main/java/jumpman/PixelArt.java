@@ -52,12 +52,13 @@ final class PixelArt {
             Cinema.drawTitle(g, game.sceneTick);
             return;
         }
+        double sceneTime = Math.max(0, game.sceneTick - 1 + progress);
         if (game.screen == Game.Screen.INTRO) {
-            Cinema.drawIntro(g, game.introScene, game.sceneTick);
+            Cinema.drawIntro(g, game.introScene, game.sceneTick, sceneTime);
             return;
         }
         if (game.screen == Game.Screen.DRAGON_TEASER) {
-            Cinema.drawDragonTeaser(g, game.dragonScene, game.sceneTick);
+            Cinema.drawDragonTeaser(g, game.dragonScene, game.sceneTick, sceneTime);
             return;
         }
         Level level = game.level();

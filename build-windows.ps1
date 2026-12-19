@@ -14,6 +14,7 @@ $appName = 'SKUPPS JUMP !'
 $version = ([xml](Get-Content -LiteralPath (Join-Path $PSScriptRoot 'pom.xml') -Raw)).project.version
 $sources = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src/main/java') -Recurse -Filter '*.java' -File |
     Select-Object -ExpandProperty FullName)
+$resources = Join-Path $PSScriptRoot 'src/main/resources'
 
 $output = Join-Path $PSScriptRoot 'build/windows'
 if (Test-Path -LiteralPath $output) {
@@ -33,7 +34,7 @@ try {
     & $javac --release 21 -encoding UTF-8 -d $classes $sources
     if ($LASTEXITCODE -ne 0) { throw 'Java compilation failed.' }
 
-    & $jar --create --file (Join-Path $inputDir 'jump-man.jar') --main-class jumpman.Main -C $classes .
+    & $jar --create --file (Join-Path $inputDir 'jump-man.jar') --main-class jumpman.Main -C $classes . -C $resources .
     if ($LASTEXITCODE -ne 0) { throw 'JAR creation failed.' }
 
     & $jpackage --type app-image --name $appName --app-version $version --dest $packages `

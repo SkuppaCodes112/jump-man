@@ -297,7 +297,10 @@ final class GamePanel extends JPanel {
         pixels.clipRect(0, 0, Game.WIDTH, Game.HEIGHT);
         pixels.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        double progress = game.screen == Game.Screen.PLAYING ? renderProgress : 1.0;
+        double progress = switch (game.screen) {
+            case PLAYING, INTRO, DRAGON_TEASER -> windowFocused ? renderProgress : 1.0;
+            default -> 1.0;
+        };
         PixelArt.draw(pixels, game, progress, data);
         if (menu.open()) {
             menu.draw(pixels);
