@@ -1,17 +1,6 @@
 package jumpman;
 
 import java.awt.Graphics2D;
-import java.awt.geom.AffineTransform;
-import java.awt.geom.Arc2D;
-import java.awt.geom.Ellipse2D;
-import java.awt.geom.Line2D;
-import java.awt.image.BufferedImage;
-import java.io.FileNotFoundException;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.net.URI;
-import javax.imageio.ImageIO;
 
 import static jumpman.PixelArt.BLACK;
 import static jumpman.PixelArt.BRIGHT;
@@ -27,49 +16,6 @@ final class Cinema {
     private static final String FIRST_LINE = Game.TITLE.substring(0, WORD_BREAK);
     private static final String SECOND_LINE = Game.TITLE.substring(WORD_BREAK + 1);
     private static final int[] LETTER_OFFSETS = {2, -2, 0, -3, 0, 3};
-    private static final String PORTAL_STATION = "13.7 FM";
-    private static final String[] STATIONS = {"88.1 FM", "95.5 FM", "101.7 FM", PORTAL_STATION};
-
-    private enum Pose {
-        ARMCHAIR("armchair"), FIST("fist"), RECLINING("reclining"),
-        THUMBS_UP("thumbs-up"), UNIMPRESSED("unimpressed");
-
-        private final BufferedImage image;
-
-        Pose(String file) {
-            String path = "jumpman/cutscene/" + file + ".png";
-            try (InputStream source = openPose(path)) {
-                image = ImageIO.read(source);
-                if (image == null) {
-                    throw new IOException("Expected a PNG image");
-                }
-            } catch (IOException e) {
-                throw new UncheckedIOException("Cannot read cutscene art " + path, e);
-            }
-        }
-
-        private static InputStream openPose(String path) throws IOException {
-            InputStream source = Cinema.class.getResourceAsStream("/" + path);
-            if (source != null) {
-                return source;
-            }
-            String location = Cinema.class.getProtectionDomain().getCodeSource().getLocation().toExternalForm();
-            if (!location.contains("!/") || location.endsWith("/")) {
-                throw new FileNotFoundException(path);
-            }
-            // The Windows app folder ends in "!". Escape it so only the JAR separator uses "!/".
-            return URI.create("jar:" + location.replace("!", "%21") + "!/" + path).toURL().openStream();
-        }
-
-        void draw(Graphics2D g, double x, double y, double height, double angle) {
-            double scale = height / image.getHeight();
-            AffineTransform transform = AffineTransform.getTranslateInstance(x, y);
-            transform.rotate(angle);
-            transform.scale(scale, scale);
-            transform.translate(-image.getWidth() / 2.0, -image.getHeight() / 2.0);
-            g.drawImage(image, transform, null);
-        }
-    }
 
     private Cinema() {}
 
@@ -112,9 +58,9 @@ final class Cinema {
     static void drawIntro(Graphics2D g, Game.IntroScene scene, int tick, double time) {
         Graphics2D shot = openShot(g);
         switch (scene) {
-            case TUNING -> tuning(shot, time);
-            case PORTAL -> portal(shot, time);
-            case ON_AIR -> onAir(shot, time);
+            case TUNING -> RadioCinema.tuning(shot, time);
+            case PORTAL -> RadioCinema.portal(shot, time);
+            case ON_AIR -> RadioCinema.onAir(shot, time);
         }
         finishShot(g, shot, time);
 
@@ -171,11 +117,9 @@ final class Cinema {
     }
 
     private static void dragonTransmission(Graphics2D g, double time) {
-        fill(g, SHADOW, 13, 14, 294, 130);
-        g.setColor(DIM);
-        g.drawLine(147, 17, 129, 143);
-        g.drawLine(152, 17, 134, 143);
-        Pose.UNIMPRESSED.draw(g, 79 + 12 * ease(time, 8, 63), 88, 123, 0);
+        RadioCinema.broadcastDeck(g);
+        SkuppsCinemaArt.draw(g, 84 + 5 * ease(time, 12, 49), 125, 1.53, 0.02, 0.5,
+                SkuppsCinemaArt.REST, SkuppsCinemaArt.Face.BORED, time > 74 && time < 80);
         fill(g, BLACK, 155, 34, 137, 85);
         g.setColor(MID);
         g.drawRect(155, 34, 136, 84);
@@ -187,7 +131,7 @@ final class Cinema {
             int height = 2 + (int) (12 * Math.abs(Math.sin((x + time * 2) / 13.0) * Math.sin(x / 8.0)));
             fill(g, BRIGHT, x, 77 - height, 2, height * 2 + 1);
         }
-        text(g, PORTAL_STATION, 201, 101, 1, MID);
+        text(g, RadioCinema.PORTAL_STATION, 201, 101, 1, MID);
     }
 
     private static void dragonReveal(Graphics2D g, int tick, double time) {
@@ -234,146 +178,9 @@ final class Cinema {
         fill(g, tick / 12 % 2 == 0 ? WHITE : MID, 270, 87, 8, 4);
     }
 
-    private static void tuning(Graphics2D g, double time) {
-        fill(g, SHADOW, 13, 14, 294, 130);
-        g.setColor(DIM);
-        g.drawRect(170, 27, 119, 31);
-        for (int x = 178; x < 288; x += 8) {
-            int height = x % 16 == 2 ? 9 : 5;
-            g.drawLine(x, 49 - height, x, 49);
-        }
-        fill(g, DIM, 161, 122, 136, 15);
-        fill(g, MID, 161, 121, 136, 3);
-        fill(g, BLACK, 171, 137, 117, 7);
-        double pan = ease(time, 10, 110);
-        Pose.ARMCHAIR.draw(g, 77 + 6 * pan, 82, 124 + 6 * pan, 0);
-
-        int station = Math.min((int) time / 36, STATIONS.length - 1);
-        double dial = ease(time % 36, 0, 12);
-        double marker = station == 0 ? 0 : (station - 1 + dial) * 32;
-        int indicator = 181 + (int) Math.round(marker);
-        fill(g, WHITE, indicator, 35, 2, 17);
-        double noise = ease(time, 108, 132);
-        int radioX = 174 + (int) Math.round(2 * noise * Math.sin(time / 2.7));
-        radio(g, radioX, 76, STATIONS[station], Math.PI * marker / 32);
-        if (noise > 0) {
-            g.setColor(BRIGHT);
-            g.drawArc(radioX + 76, 64, 34, 33, 42, 141);
-            g.drawArc(radioX + 70, 57, 46, 42, 55, 119);
-        }
-    }
-
-    private static void portal(Graphics2D g, double time) {
-        fill(g, BLACK, 13, 14, 294, 130);
-        fill(g, SHADOW, 13, 122, 294, 22);
-        fill(g, DIM, 13, 122, 294, 1);
-        double aperture = ease(time, 13, 55) * (1 - ease(time, 155, 190));
-        int radioX = 174 + (int) Math.round(2 * aperture * Math.sin(time / 2.4));
-        radio(g, radioX, 76, PORTAL_STATION, Math.PI * 3);
-        double centerX = radioX + 93 - aperture * 12;
-        double centerY = 98 - aperture * 26;
-        if (aperture > 0) {
-            vortex(g, time, centerX, centerY, aperture);
-        }
-
-        double pull = Math.clamp((time - 51) / 107, 0.0, 1.0);
-        if (pull < 1) {
-            double travel = pull * pull;
-            double x = 80 + (centerX - 80) * travel;
-            double y = 86 + (centerY - 86) * travel - 20 * Math.sin(Math.PI * pull);
-            double height = 111 * (1 - travel);
-            double angle = 0.12 * Math.sin(time / 9) * (1 - pull) + 2.8 * travel;
-            Pose.FIST.draw(g, x, y, height, angle);
-        }
-    }
-
-    private static void vortex(Graphics2D g, double time, double x, double y, double aperture) {
-        for (int i = 0; i < 12; i++) {
-            double travel = ((time * 1.45 + i * 13) % 156) / 156;
-            double left = 16 + (x - 16) * travel;
-            double top = y + (i - 5.5) * 17 * (1 - travel);
-            g.setColor(i % 2 == 0 ? DIM : MID);
-            g.draw(new Line2D.Double(left, top, left + 14 * aperture, top + (y - top) / 15));
-        }
-        double width = (68 + 7 * Math.sin(time / 7)) * aperture;
-        double height = (109 + 5 * Math.sin(time / 7)) * aperture;
-        g.setColor(SHADOW);
-        g.fill(new Ellipse2D.Double(x - width / 2, y - height / 2, width, height));
-        for (int ring = 0; ring < 5; ring++) {
-            double fraction = 1 - ring * 0.17;
-            double w = width * fraction;
-            double h = height * fraction;
-            double angle = (time * 5 + ring * 54) % 360;
-            g.setColor(ring % 2 == 0 ? BRIGHT : MID);
-            g.draw(new Arc2D.Double(x - w / 2, y - h / 2, w, h, angle, 228, Arc2D.OPEN));
-            g.setColor(WHITE);
-            g.draw(new Arc2D.Double(x - w / 2, y - h / 2, w, h, angle + 31, 47, Arc2D.OPEN));
-        }
-    }
-
-    private static void onAir(Graphics2D g, double time) {
-        fill(g, SHADOW, 13, 14, 294, 130);
-        g.setColor(DIM);
-        g.fillPolygon(new int[]{164, 306, 306, 119}, new int[]{14, 14, 143, 143}, 4);
-        g.setColor(MID);
-        g.drawLine(164, 14, 119, 143);
-        Graphics2D reaction = (Graphics2D) g.create();
-        reaction.clipRect(13, 14, 145, 130);
-        double slide = ease(time, 96, 113);
-        if (slide < 1) {
-            double landing = (1 - ease(time, 4, 28)) * 30;
-            Pose.RECLINING.draw(reaction, 86 - slide * 145, 89 - landing, 109, 0);
-        }
-        if (slide > 0) {
-            Pose.THUMBS_UP.draw(reaction, 86 + (1 - slide) * 145, 89, 121, 0);
-        }
-        reaction.dispose();
-
-        fill(g, BLACK, 187, 24, 96, 19);
-        g.setColor(BRIGHT);
-        g.drawRect(187, 24, 96, 19);
-        text(g, "ON AIR", 218, 30, 1, WHITE);
-
-        int mastX = 259;
-        g.setColor(MID);
-        g.drawArc(mastX - 26, 57, 52, 36, 25, 130);
-        g.drawArc(mastX - 18, 63, 36, 24, 25, 130);
-        fill(g, WHITE, mastX - 1, 76, 3, 51);
-        fill(g, BRIGHT, mastX - 9, 81, 19, 2);
-        fill(g, BLACK, 182, 104, 99, 40);
-        for (int y = 81; y < 140; y += 14) {
-            int left = 173 + (y / 14 % 2) * 14;
-            fill(g, MID, left, y, 115 - (left - 173), 3);
-        }
-        fill(g, (int) (time / 20) % 2 == 0 ? BRIGHT : MID, mastX - 3, 73, 7, 5);
-    }
-
-    private static double ease(double time, double start, double end) {
+    static double ease(double time, double start, double end) {
         double progress = Math.clamp((time - start) / (end - start), 0.0, 1.0);
         return progress * progress * (3 - 2 * progress);
-    }
-
-    private static void radio(Graphics2D g, int x, int y, String frequency, double dial) {
-        fill(g, BLACK, x - 2, y + 2, 123, 46);
-        fill(g, BRIGHT, x + 1, y + 3, 117, 41);
-        fill(g, MID, x + 3, y + 41, 113, 5);
-        fill(g, BLACK, x + 8, y + 10, 63, 15);
-        text(g, frequency, x + 12, y + 14, 1, WHITE);
-        fill(g, BLACK, x + 77, y + 10, 33, 27);
-        for (int line = 0; line < 5; line++) {
-            fill(g, MID, x + 81, y + 14 + line * 4, 25, 1);
-        }
-        g.setColor(DIM);
-        g.fillOval(x + 14, y + 28, 13, 13);
-        g.setColor(BRIGHT);
-        int dialX = x + 20 + (int) Math.round(Math.cos(dial) * 4);
-        int dialY = y + 34 - (int) Math.round(Math.sin(dial) * 4);
-        g.drawLine(x + 20, y + 34, dialX, dialY);
-        fill(g, MID, x + 34, y + 32, 31, 4);
-        fill(g, DIM, x + 38 + (int) Math.round(dial * 21 / (3 * Math.PI)), y + 31, 1, 6);
-        g.setColor(BRIGHT);
-        g.drawLine(x + 96, y + 1, x + 112, y - 22);
-        g.drawLine(x + 112, y - 22, x + 115, y - 22);
     }
 
     private static void miniRadio(Graphics2D g, int x, int y) {
