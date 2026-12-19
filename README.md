@@ -51,6 +51,10 @@ Each stage opens with its level number and name. The title clears automatically,
 | F11 | Switch between windowed and fullscreen |
 | R | Restart the run |
 
+### Kilohertz cutscene preview
+
+![Skupps receives a radio warning before Kilohertz the dragon appears](docs/skupps-kilohertz-teaser-v023.gif)
+
 ### Kilohertz boss fight
 
 ![Skupps runs beneath Kilohertz and pulls the switch to drop the bridge in Antenna Roost](docs/skupps-kilohertz-boss-50fps.gif)
