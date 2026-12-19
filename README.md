@@ -53,7 +53,7 @@ Each stage opens with its level number and name. The title clears automatically,
 
 ### Kilohertz boss fight
 
-![Skupps runs beneath Kilohertz and pulls the switch to drop the bridge in Antenna Roost](docs/skupps-kilohertz-boss.gif)
+![Skupps runs beneath Kilohertz and pulls the switch to drop the bridge in Antenna Roost](docs/skupps-kilohertz-boss-50fps.gif)
 
 [Try the full-game playtest](https://github.com/SkuppaCodes112/jump-man/releases/tag/v0.2.1-playtest)
 
