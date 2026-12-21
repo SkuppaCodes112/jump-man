@@ -28,6 +28,7 @@ final class Game {
     private static final double RISE_GRAVITY = 0.26;
     private static final double FALL_GRAVITY = 0.32;
     private static final double JUMP_SPEED = 3.90;
+    private static final double RELEASED_JUMP_SPEED = 2.05;
     private static final double CLIMB_SPEED = 1.45;
     private static final int LADDER_REACH = 8;
     private static final int JUMP_BUFFER_TICKS = 6;
@@ -43,7 +44,7 @@ final class Game {
     enum DragonScene { TRANSMISSION, REVEAL, BRIDGE }
     enum EndingScene { SIGN_OFF, BACK_HOME }
 
-    record Input(int horizontal, int vertical, boolean jump, boolean fire) {}
+    record Input(int horizontal, int vertical, boolean jumpPressed, boolean jumpHeld, boolean fire) {}
 
     record Checkpoint(int levelNumber, int lives, int score, boolean laser, String chips, String sentries) {
         boolean valid() {
@@ -94,6 +95,7 @@ final class Game {
     DragonFight dragon;
     private int jumpBuffer;
     private int coyoteTime;
+    private boolean waitForClimbRelease;
     private double runSpeed;
     private double fallSpeed;
     private Platform riding;
@@ -319,17 +321,28 @@ final class Game {
         if (landingTicks > 0) {
             landingTicks--;
         }
-        if (input.jump) {
+        if (input.jumpPressed) {
             jumpBuffer = JUMP_BUFFER_TICKS;
         }
 
-        if (ladder == null && grounded && input.vertical != 0 && jumpBuffer == 0) {
+        if (input.vertical == 0) {
+            waitForClimbRelease = false;
+        }
+        if (ladder != null && (jumpBuffer > 0 || (input.horizontal != 0 && input.vertical == 0))) {
+            ladder = null;
+            // Holding Up while jumping away should not immediately catch the same ladder.
+            waitForClimbRelease = input.vertical != 0;
+            if (jumpBuffer > 0) {
+                startJump();
+            }
+        } else if (ladder == null && !waitForClimbRelease && input.vertical != 0 && jumpBuffer == 0
+                && (grounded || input.horizontal == 0)) {
             attachToLadder(input.vertical);
         }
         if (ladder != null) {
             climb(input.vertical);
         } else {
-            move(input.horizontal);
+            move(input.horizontal, input.jumpHeld);
         }
         if (jumpBuffer > 0) {
             jumpBuffer--;
@@ -425,11 +438,14 @@ final class Game {
     private void attachToLadder(int direction) {
         for (Ladder candidate : level().ladders()) {
             int entryY = direction < 0 ? candidate.bottom() : candidate.top();
-            if (feet == entryY && Math.abs(x - candidate.x()) <= LADDER_REACH) {
+            boolean inReach = Math.abs(x - candidate.x()) <= LADDER_REACH;
+            boolean atEntry = grounded ? feet == entryY : candidate.top() < feet && feet < candidate.bottom();
+            if (inReach && atEntry) {
                 ladder = candidate;
                 riding = null;
                 x = ladder.x();
                 runSpeed = 0;
+                fallSpeed = 0;
                 coyoteTime = 0;
                 landingTicks = 0;
                 animationDistance = 0;
@@ -450,7 +466,14 @@ final class Game {
         }
     }
 
-    private void move(int horizontal) {
+    private void startJump() {
+        fallSpeed = -JUMP_SPEED;
+        jumpBuffer = 0;
+        coyoteTime = 0;
+        landingTicks = 0;
+    }
+
+    private void move(int horizontal, boolean jumpHeld) {
         if (riding != null) {
             x += riding.travelAt(tick) - riding.travelAt(tick - 1);
             riding = null;
@@ -472,12 +495,12 @@ final class Game {
             coyoteTime = COYOTE_TICKS;
         }
         if (jumpBuffer > 0 && coyoteTime > 0) {
-            fallSpeed = -JUMP_SPEED;
-            jumpBuffer = 0;
-            coyoteTime = 0;
-            landingTicks = 0;
+            startJump();
         } else if (!grounded && coyoteTime > 0) {
             coyoteTime--;
+        }
+        if (!jumpHeld && fallSpeed < -RELEASED_JUMP_SPEED) {
+            fallSpeed = -RELEASED_JUMP_SPEED;
         }
 
         double nextFeet = feet + fallSpeed;
@@ -571,6 +594,7 @@ final class Game {
         fallSpeed = 0;
         jumpBuffer = 0;
         coyoteTime = 0;
+        waitForClimbRelease = false;
         landingTicks = 0;
         animationDistance = 0;
         grounded = true;

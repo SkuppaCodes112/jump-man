@@ -44,9 +44,9 @@ Each stage opens with its level number and name. The title clears automatically,
 
 | Key | Action |
 | --- | --- |
-| Left / Right or A / D | Move |
+| Left / Right or A / D | Move. Release the climb key and move sideways to drop off a ladder |
 | Up / Down or W / S | Climb at a ladder |
-| Space | Jump |
+| Space | Tap for a short jump or hold for a full jump. Jump in either direction off a ladder |
 | X | Fire once Skupps has the laser |
 | Esc or P | Pause or resume |
 | Enter | Confirm a menu choice, continue to the next level, or pull the bridge switch |

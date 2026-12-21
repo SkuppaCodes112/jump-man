@@ -96,8 +96,8 @@ final class GamePanel extends JPanel {
             if (windowFocused && (!menu.open() || game.screen == Game.Screen.TITLE)) {
                 int horizontal = direction(Control.LEFT, Control.RIGHT);
                 int vertical = direction(Control.UP, Control.DOWN);
-                boolean fire = fireRequested || pressed.stream().anyMatch(key -> data.action(key) == Control.FIRE);
-                game.step(new Game.Input(horizontal, vertical, jumpRequested, fire));
+                boolean fire = fireRequested || held(Control.FIRE);
+                game.step(new Game.Input(horizontal, vertical, jumpRequested, held(Control.JUMP), fire));
             }
             jumpRequested = false;
             fireRequested = false;
@@ -118,6 +118,10 @@ final class GamePanel extends JPanel {
             }
         }
         return 0;
+    }
+
+    private boolean held(Control control) {
+        return pressed.stream().anyMatch(key -> data.action(key) == control);
     }
 
     private void bind(int... keys) {
