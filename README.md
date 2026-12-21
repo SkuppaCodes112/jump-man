@@ -60,6 +60,8 @@ Each stage opens with its level number and name. The title clears automatically,
 - Practice starts at the beginning of the chosen stage. It records the best clear time and score separately from your campaign saves. **Antenna Roost** becomes a boss practice option once you unlock it.
 - The Windows installer supports XInput controllers. Move and climb with the left stick or D-pad. Use **A** to jump or confirm, **X** or **RT** to fire, **Y** to pull the bridge switch, **Start** to pause, and **B** to go back or skip a cutscene. If the controller disconnects during play, reconnect it and press **A** to resume.
 
+![D-pad and A presses open the Frequency Map, select 107.9 FM, and start Antenna Roost practice](docs/skupps-frequency-map-v026.gif)
+
 ### Kilohertz cutscene preview
 
 ![Skupps receives a radio warning before Kilohertz the dragon appears](docs/skupps-kilohertz-teaser-v023.gif)
