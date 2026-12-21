@@ -54,6 +54,12 @@ Each stage opens with its level number and name. The title clears automatically,
 | F11 | Switch between windowed and fullscreen |
 | R | Restart the run |
 
+### Local refinement build
+
+- Choose **Frequency Map** on the title screen to practise a station. Stations unlock as you reach them in the campaign. An existing checkpoint also unlocks its station and every earlier one.
+- Practice starts at the beginning of the chosen stage. It records the best clear time and score separately from your campaign saves. **Antenna Roost** becomes a boss practice option once you unlock it.
+- The Windows app built with JDK 22 or later supports XInput controllers. Move and climb with the left stick or D-pad. Use **A** to jump or confirm, **X** or **RT** to fire, **Y** to pull the bridge switch, **Start** to pause, and **B** to go back or skip a cutscene. A controller-driven run pauses if the controller disconnects.
+
 ### Kilohertz cutscene preview
 
 ![Skupps receives a radio warning before Kilohertz the dragon appears](docs/skupps-kilohertz-teaser-v023.gif)
@@ -124,6 +130,8 @@ Open PowerShell in the project folder. Use a Windows JDK with `javac`, `jar`, an
 ```
 
 The script prints the location of `SKUPPS JUMP !.exe`. The first build goes in `build/windows/SKUPPS JUMP !/`. Later builds use timestamped folders under `build/windows/`. Keep the whole `SKUPPS JUMP !` folder together when moving or sharing the game. It contains the bundled Java runtime.
+
+Use the packaged Windows app with JDK 22 or later to try the controller features. Running `Main.java` directly from the core IntelliJ project uses keyboard controls. See the [local refinement audit](docs/refinement-audit.md) for what has been tested.
 
 To build a single installer file as well, put [WiX](https://docs.firegiant.com/wix/using-wix/) on `PATH`. If you use WiX 5, install its Util extension once. The commands below show the setup tested with WiX 5.0.2.
 

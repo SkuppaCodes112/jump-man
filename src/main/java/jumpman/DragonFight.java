@@ -3,6 +3,7 @@ package jumpman;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import jumpman.Game.Hit;
 
 final class DragonFight {
     static final int FLOOR = 154;
@@ -27,7 +28,7 @@ final class DragonFight {
     double sparkY;
     int sparkUntil;
 
-    boolean step(Game game) {
+    Hit step(Game game) {
         int age = game.tick % CYCLE;
         double x = x(game.tick);
         double feet = feet(game.tick);
@@ -44,7 +45,7 @@ final class DragonFight {
         }
 
         if (game.touches(x, feet - BODY_HEIGHT, feet, BODY_HALF_WIDTH)) {
-            return true;
+            return Hit.DRAGON;
         }
         for (Iterator<Flame> iterator = flames.iterator(); iterator.hasNext();) {
             Flame flame = iterator.next();
@@ -56,10 +57,10 @@ final class DragonFight {
             double previousX = flame.x(Math.max(flame.startedAt(), game.tick - 1));
             double halfWidth = flame.halfWidth() + Math.abs(headX - previousX) / 2;
             if (game.touches((headX + previousX) / 2, FLOOR - flame.height(), FLOOR, halfWidth)) {
-                return true;
+                return flame.shockwave() ? Hit.SHOCKWAVE : Hit.FLAME;
             }
         }
-        return false;
+        return null;
     }
 
     boolean deflect(LaserCombat.Bolt bolt, int tick) {

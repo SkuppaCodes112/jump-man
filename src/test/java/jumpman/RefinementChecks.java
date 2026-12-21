@@ -4,6 +4,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 
@@ -102,22 +103,31 @@ public final class RefinementChecks {
 
     private static void checkSound() {
         short[][] tower = ArcadeMusic.renderSignalTower();
-        check(tower.length == 4 && tower[0].length == ArcadeMusic.renderLoop().length, "all layers share a clock");
-        int[] peaks = new int[tower.length];
-        for (int i = 0; i < tower[0].length; i++) {
+        short[][] echo = ArcadeMusic.renderEchoCore();
+        int samples = ArcadeMusic.renderLoop().length;
+        checkTrack(tower, samples);
+        checkTrack(echo, samples);
+        check(!Arrays.deepEquals(tower, echo), "each layered station has its own sound");
+        for (GameFeedback.Kind cue : GameFeedback.Kind.values()) {
+            short[] effect = ArcadeMusic.renderEffect(cue);
+            check(effect[0] == 0 && effect[effect.length - 1] == 0, "effect fades at both ends");
+        }
+    }
+
+    private static void checkTrack(short[][] layers, int samples) {
+        check(layers.length == 4, "a track has four layers");
+        for (short[] layer : layers) check(layer.length == samples, "all layers share a clock");
+        int[] peaks = new int[layers.length];
+        for (int i = 0; i < samples; i++) {
             int mix = 0;
-            for (int layer = 0; layer < tower.length; layer++) {
-                int sample = tower[layer][i];
+            for (int layer = 0; layer < layers.length; layer++) {
+                int sample = layers[layer][i];
                 peaks[layer] = Math.max(peaks[layer], Math.abs(sample));
                 mix += sample;
             }
             check(Math.abs(mix) < Short.MAX_VALUE, "music layers have headroom");
         }
         for (int peak : peaks) check(peak > 100, "every generated layer contains audible samples");
-        for (GameFeedback.Kind cue : GameFeedback.Kind.values()) {
-            short[] effect = ArcadeMusic.renderEffect(cue);
-            check(effect[0] == 0 && effect[effect.length - 1] == 0, "effect fades at both ends");
-        }
     }
 
     private static void checkPauseInput(Path directory) throws ReflectiveOperationException {

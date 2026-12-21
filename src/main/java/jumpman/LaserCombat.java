@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import jumpman.GameFeedback.Kind;
+import jumpman.Game.Hit;
 import jumpman.Level.Armory;
 import jumpman.Level.Crusher;
 
@@ -26,7 +27,7 @@ final class LaserCombat {
         sentries = armory.sentries().stream().map(Sentry::new).toList();
     }
 
-    boolean step(Game game, boolean fire) {
+    Hit step(Game game, boolean fire) {
         if (!armed && game.touches(armory.x(), armory.y() - 13, armory.y() - 3, 6)) {
             armed = true;
         }
@@ -44,7 +45,7 @@ final class LaserCombat {
             } else if (!shot.playerShot && game.invincible == 0
                     && game.touches(shot.sweepCenter(), shot.y - 1, shot.y + 1, shot.sweepHalfWidth())) {
                 shots.remove();
-                return true;
+                return Hit.LASER;
             } else if (shot.travelTicks == 0 || shot.x < -8 || shot.x > Game.WIDTH + 8) {
                 shots.remove();
             }
@@ -54,12 +55,12 @@ final class LaserCombat {
             if (sentry.health > 0) {
                 if (game.invincible == 0
                         && game.touchesDeckHazard(sentry.x(), sentry.y(), SENTRY_HEIGHT, SENTRY_HALF_WIDTH)) {
-                    return true;
+                    return Hit.SENTRY;
                 }
                 aimOrFire(game, sentry);
             }
         }
-        return false;
+        return null;
     }
 
     private boolean hitsTarget(Game game, Bolt shot) {

@@ -54,21 +54,22 @@ final class PixelArt {
         }
         double sceneTime = Math.max(0, game.sceneTick - 1 + progress);
         if (game.screen == Game.Screen.INTRO) {
-            Cinema.drawIntro(g, game.introScene, game.sceneTick, sceneTime);
+            Cinema.drawIntro(g, game.introScene, game.sceneTick, sceneTime, game.controllerHints);
             return;
         }
         if (game.screen == Game.Screen.DRAGON_TEASER) {
-            Cinema.drawDragonTeaser(g, game.dragonScene, game.sceneTick, sceneTime);
+            Cinema.drawDragonTeaser(g, game.dragonScene, game.sceneTick, sceneTime, game.controllerHints);
             return;
         }
         if (game.screen == Game.Screen.ENDING) {
-            Cinema.drawEnding(g, game.endingScene, game.sceneTick, sceneTime);
+            Cinema.drawEnding(g, game.endingScene, game.sceneTick, sceneTime, game.controllerHints);
             return;
         }
         if (game.screen == Game.Screen.CLEARED) {
             Cinema.drawHomeBackdrop(g);
             drawCard(g, "HOME SIGNAL FOUND", "GAME CLEAR", 2,
-                    "FINAL SCORE " + score(game), "NEXT TIME - A PLAYLIST.", "ENTER FOR MAIN MENU");
+                    "FINAL SCORE " + score(game), "NEXT TIME - A PLAYLIST.",
+                    exitAction(game));
             return;
         }
         Level level = game.level();
@@ -86,6 +87,7 @@ final class PixelArt {
         if (level == Level.SIGNAL_TOWER) {
             drawTowerSignals(playfield, game.chipCount, motion ? game.tick : 0);
         }
+        StageSignals.draw(playfield, game, motion);
         for (int i = 0; i < level.platforms().size(); i++) {
             Platform platform = level.platforms().get(i);
             if (platform.canDrop()) {
@@ -134,8 +136,16 @@ final class PixelArt {
         drawHud(g, game, data);
 
         switch (game.screen) {
-            case DYING -> drawKnockoutFade(g, game.knockoutTick);
+            case DYING -> {
+                drawKnockoutFade(g, game.knockoutTick);
+                if (game.lastHit != null) centered(g, game.lastHit.label, 207, 1, WHITE);
+            }
             case LEVEL_CLEAR -> {
+                if (game.practice) {
+                    drawCard(g, Station.at(game.levelNumber()).frequency(), "STATION CLEAR", 2,
+                            "PRACTICE SCORE " + score(game), "", exitAction(game));
+                    break;
+                }
                 Level next = game.nextLevel();
                 String hint = "SCORE " + score(game);
                 if (next == Level.ANTENNA_ROOST) {
@@ -162,12 +172,17 @@ final class PixelArt {
                     pulse.dispose();
                 }
                 String heading = level == Level.SIGNAL_TOWER ? "13.7 FM / SIGNAL LOCKED" : level.name();
-                drawCard(g, heading, "LEVEL CLEAR", 2, "NEXT - " + next.name(), hint, "ENTER TO CONTINUE");
+                drawCard(g, heading, "LEVEL CLEAR", 2, "NEXT - " + next.name(), hint,
+                        game.controllerHints ? "A TO CONTINUE" : "ENTER TO CONTINUE");
             }
             case GAME_OVER -> drawCard(g, "SIGNAL LOST", "GAME OVER", 3,
-                    "FINAL SCORE " + score(game), "", "ENTER FOR MAIN MENU");
+                    "FINAL SCORE " + score(game), game.lastHit == null ? "" : game.lastHit.label, exitAction(game));
             case TITLE, INTRO, LEVEL_TITLE, DRAGON_TEASER, PLAYING, PAUSED, BRIDGE_COLLAPSE, ENDING, CLEARED -> { }
         }
+    }
+
+    private static String exitAction(Game game) {
+        return (game.controllerHints ? "A" : "ENTER") + (game.practice ? " FOR FREQUENCY MAP" : " FOR MAIN MENU");
     }
 
     private static void drawLevelTitle(Graphics2D g, Game game, BufferedImage stage) {
@@ -197,7 +212,7 @@ final class PixelArt {
         int curtain = Math.max(0, 31 - game.sceneTick * 4);
         fill(g, BLACK, 28, 79, 263, curtain);
         fill(g, BLACK, 28, 142 - curtain, 263, curtain);
-        centered(g, "ENTER / SPACE SKIP", 203, 1, BRIGHT);
+        centered(g, game.controllerHints ? "A START   B SKIP" : "ENTER / SPACE SKIP", 203, 1, BRIGHT);
     }
 
     private static void drawKnockoutFade(Graphics2D g, int tick) {
@@ -442,28 +457,40 @@ final class PixelArt {
     }
 
     private static String actionHint(Game game, GameData data) {
-        if (game.canPullBridgeSwitch()) return "ENTER PULL SWITCH";
-        if (game.dragon != null && game.tick < 90) return "DODGE THEN GET PAST HIM";
+        if (game.canPullBridgeSwitch()) return game.controllerHints ? "Y PULL SWITCH" : "ENTER PULL SWITCH";
+        if (game.lastHit != null && game.tick < game.hitNoticeUntil) return game.lastHit.label;
+        if (game.dragon != null) {
+            return switch (game.dragon.phase(game.tick)) {
+                case BREATH_TELL -> "FLAME INCOMING";
+                case LEAP_TELL -> "WATCH FOR THE LEAP";
+                case RECOVERY -> "WATCH THE LANDING WAVE";
+                case WATCHING -> game.tick < 45 ? "GET PAST KILOHERTZ" : "";
+                case BREATH, LEAP -> "";
+            };
+        }
         if (game.dragon == null && game.chipCount == game.level().chips().size()) return "EXIT SIGNAL READY";
         if (game.level() == Level.SIGNAL_TOWER) {
             Ladder ladder = game.level().ladders().getFirst();
             if (game.ladder == ladder) return "JUMP OR MOVE OFF LADDER";
             if (game.feet >= ladder.top() && Math.abs(game.x - ladder.x()) < 23) {
-                return "CLIMB " + keyName(data, Control.UP) + "/" + keyName(data, Control.DOWN);
+                return game.controllerHints ? "CLIMB STICK UP/DOWN" : "CLIMB " + keyName(data, Control.UP) + "/" + keyName(data, Control.DOWN);
             }
             if (game.chipCount == 0 && Math.abs(game.x - game.level().chips().getFirst().x()) < 23) {
                 return "COLLECT A SIGNAL CHIP";
             }
             if (game.x < 59 && game.feet == 184) {
-                return "MOVE " + keyName(data, Control.LEFT) + "/" + keyName(data, Control.RIGHT);
+                return game.controllerHints ? "MOVE WITH STICK OR D PAD"
+                        : "MOVE " + keyName(data, Control.LEFT) + "/" + keyName(data, Control.RIGHT);
             }
-            if (game.x < 128 && game.feet >= 145) return "TAP / HOLD " + keyName(data, Control.JUMP) + " TO JUMP";
+            if (game.x < 128 && game.feet >= 145) {
+                return "TAP / HOLD " + (game.controllerHints ? "A" : keyName(data, Control.JUMP)) + " TO JUMP";
+            }
         }
         if (game.level() == Level.DEAD_AIR) {
             if (!game.combat.armed) return "PICK UP THE LASER";
-            if (game.chipCount < 2) return "FIRE " + keyName(data, Control.FIRE);
+            if (game.chipCount < 2) return game.controllerHints ? "FIRE X OR RT" : "FIRE " + keyName(data, Control.FIRE);
         }
-        if (game.level() == Level.CARRIER_BAY && game.tick < 170) return "RIDE THE SHUTTLES";
+        if (game.tick < 125 && game.level() != Level.SIGNAL_TOWER) return Station.at(game.levelNumber()).hint();
         return "";
     }
 

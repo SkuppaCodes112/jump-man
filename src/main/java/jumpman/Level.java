@@ -32,7 +32,8 @@ record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platf
             "RELAY WORKS", 28, 214, 67,
             List.of(new Platform(14, 306, 184), new Platform(32, 133, 145), new Platform(167, 306, 145),
                     new Platform(14, 125, 106), new Platform(158, 287, 106), new Platform(14, 230, 67)),
-            List.of(new Ladder(80, 145, 184), new Ladder(269, 106, 145), new Ladder(48, 67, 106)),
+            List.of(new Ladder(80, 145, 184), new Ladder(269, 106, 145), new Ladder(48, 67, 106),
+                    new Ladder(190, 145, 184)),
             List.of(new Chip(64, 176), new Chip(208, 137), new Chip(104, 98), new Chip(192, 59)),
             List.of(new Sweeper(114, 233, 184, 1.12, 34), new Sweeper(205, 246, 145, 1.30, 12),
                     new Sweeper(178, 234, 106, 1.30, 31), new Sweeper(76, 99, 106, 1.05, 5),
@@ -52,7 +53,7 @@ record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platf
     static final Level STATIC_YARD = new Level(
             "STATIC YARD", 28, 294, 67,
             List.of(new Platform(14, 306, 184), new Platform(20, 101, 145),
-                    new Platform(116, 158, 145, 46), new Platform(181, 306, 145),
+                    new Platform(116, 158, 145, 54), new Platform(181, 306, 145),
                     new Platform(14, 277, 106), new Platform(45, 306, 67)),
             List.of(new Ladder(90, 145, 184), new Ladder(260, 106, 145), new Ladder(64, 67, 106)),
             List.of(new Chip(83, 176), new Chip(136, 137), new Chip(153, 98), new Chip(258, 59)),
@@ -113,7 +114,7 @@ record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platf
                     new Platform(18, 129, 106), new Platform(154, 190, 106, 16),
                     new Platform(216, 306, 106), new Platform(18, 306, 67)),
             List.of(new Ladder(43, 145, 184), new Ladder(278, 106, 145), new Ladder(45, 67, 106)),
-            List.of(new Chip(242, 174), new Chip(128, 174), new Chip(162, 135), new Chip(236, 135),
+            List.of(new Chip(279, 174), new Chip(128, 174), new Chip(162, 135), new Chip(236, 135),
                     new Chip(279, 96), new Chip(171, 96), new Chip(78, 96), new Chip(250, 57)),
             List.of(), List.of(),
             List.of(new Spikes(171, 193, 184), new Spikes(73, 94, 145),
@@ -237,6 +238,10 @@ record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platf
         int warningAge(int tick) {
             int elapsed = elapsed(tick);
             return elapsed >= WARNING_START && elapsed < DROP_START ? elapsed - WARNING_START : -1;
+        }
+
+        boolean fullyRaised(int tick) {
+            return bottom(tick) == floor - TRAVEL;
         }
 
         int bottom(int tick) {

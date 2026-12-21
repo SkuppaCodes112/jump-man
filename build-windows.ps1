@@ -33,11 +33,23 @@ try {
     & $javac --release 21 -encoding UTF-8 -d $classes $sources
     if ($LASTEXITCODE -ne 0) { throw 'Java compilation failed.' }
 
-    & $jar --create --file (Join-Path $inputDir 'jump-man.jar') --main-class jumpman.Main -C $classes .
+    $jarArgs = @('--create', '--file', (Join-Path $inputDir 'jump-man.jar'), '--main-class', 'jumpman.Main', '-C', $classes, '.')
+    $launcherOptions = @()
+    $compilerVersion = & $javac -version
+    if ($compilerVersion -match '^javac (\d+)' -and [int]$Matches[1] -ge 22) {
+        $nativeClasses = Join-Path $work 'native-classes'
+        $null = New-Item -ItemType Directory -Path $nativeClasses
+        $nativeSource = Join-Path $PSScriptRoot 'src/main/java22/jumpman/WindowsGamepad.java'
+        & $javac --release 22 -encoding UTF-8 -cp $classes -d $nativeClasses $nativeSource
+        if ($LASTEXITCODE -ne 0) { throw 'XInput compilation failed.' }
+        $jarArgs += @('--release', '22', '-C', $nativeClasses, '.')
+        $launcherOptions = @('--java-options', '--enable-native-access=ALL-UNNAMED')
+    }
+    & $jar @jarArgs
     if ($LASTEXITCODE -ne 0) { throw 'JAR creation failed.' }
 
     & $jpackage --type app-image --name $appName --app-version $version --dest $packages `
-        --input $inputDir --main-jar 'jump-man.jar' --add-modules java.desktop
+        --input $inputDir --main-jar 'jump-man.jar' --add-modules java.desktop @launcherOptions
     if ($LASTEXITCODE -ne 0) { throw 'Windows launcher packaging failed.' }
 
     $appImage = Join-Path $packages $appName

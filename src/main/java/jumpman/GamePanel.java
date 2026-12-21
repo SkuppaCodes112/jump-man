@@ -25,6 +25,7 @@ final class GamePanel extends JPanel {
     private final Game game = new Game();
     private final GameData data;
     private final Consumer<Boolean> displayMode;
+    private final Gamepad gamepad;
     private final ArcadeMusic music = new ArcadeMusic();
     private final GameMenu menu;
     private final SequencedSet<Integer> pressed = new LinkedHashSet<>();
@@ -34,13 +35,19 @@ final class GamePanel extends JPanel {
     private boolean windowFocused = true;
     private boolean jumpRequested;
     private boolean fireRequested;
+    private boolean playingWithPad;
     private double renderProgress = 1.0;
     private int activeSlot = -1;
     private String saveNotice = "";
 
     GamePanel(GameData data, Consumer<Boolean> displayMode) {
+        this(data, displayMode, Gamepad.system());
+    }
+
+    GamePanel(GameData data, Consumer<Boolean> displayMode, Gamepad gamepad) {
         this.data = data;
         this.displayMode = displayMode;
+        this.gamepad = gamepad;
         menu = new GameMenu(this, data);
         music.setVolume(data.volume());
         music.setSoundVolume(data.soundVolume());
@@ -94,12 +101,16 @@ final class GamePanel extends JPanel {
         // Limit catch-up after the window or JVM has stalled.
         nextTick = Math.max(nextTick, now - 4 * STEP_NS);
         while (nextTick <= now) {
+            Gamepad.Frame pad = windowFocused ? handleGamepad(gamepad.poll()) : Gamepad.Frame.IDLE;
             if (windowFocused && (!menu.open() || game.screen == Game.Screen.TITLE)) {
                 int horizontal = direction(Control.LEFT, Control.RIGHT);
                 int vertical = direction(Control.UP, Control.DOWN);
-                boolean fire = fireRequested || held(Control.FIRE);
+                boolean fire = fireRequested || held(Control.FIRE) || pad.held(Gamepad.X);
                 int previousTick = game.tick;
-                game.step(new Game.Input(horizontal, vertical, jumpRequested, held(Control.JUMP), fire));
+                game.step(new Game.Input(horizontal != 0 ? horizontal : pad.horizontal(),
+                        vertical != 0 ? vertical : pad.vertical(),
+                        jumpRequested || pad.pressed(Gamepad.A), held(Control.JUMP) || pad.held(Gamepad.A), fire));
+                saveCompletion();
                 if (game.tick != previousTick) {
                     for (var cue : game.feedback()) {
                         if (cue.tick() == game.tick) music.playEffect(cue.kind());
@@ -113,13 +124,44 @@ final class GamePanel extends JPanel {
             fireRequested = false;
             nextTick += STEP_NS;
         }
-        music.setTowerChips(switch (game.screen) {
-            case LEVEL_TITLE, PLAYING, DYING, PAUSED, LEVEL_CLEAR ->
-                    game.level() == Level.SIGNAL_TOWER ? game.chipCount : -1;
-            default -> -1;
-        });
+        Level signalLevel = switch (game.screen) {
+            case LEVEL_TITLE, PLAYING, DYING, PAUSED, LEVEL_CLEAR -> game.level();
+            default -> null;
+        };
+        music.setSignal(signalLevel, game.chipCount);
         renderProgress = Math.clamp(1.0 - (nextTick - now) / (double) STEP_NS, 0.0, 1.0);
         repaint();
+    }
+
+    private Gamepad.Frame handleGamepad(Gamepad.Frame pad) {
+        if (pad.lost()) game.controllerHints = false;
+        if (game.screen == Game.Screen.PLAYING && !menu.open()) {
+            if (pad.lost() && playingWithPad) {
+                pauseGame("CONTROLLER DISCONNECTED");
+            } else if (pad.pressed(Gamepad.START)) {
+                pauseGame();
+            } else {
+                playingWithPad |= pad.held() != 0;
+                game.controllerHints |= pad.held() != 0;
+                if (pad.pressed(Gamepad.Y)) {
+                    game.pullBridgeSwitch();
+                    saveCompletion();
+                }
+                return pad;
+            }
+        } else if (menu.open()) {
+            menu.controllerInput(pad);
+        } else if (pad.pressed(Gamepad.A)) {
+            keyPressed(KeyEvent.VK_ENTER);
+        } else if (pad.pressed(Gamepad.B)) {
+            keyPressed(KeyEvent.VK_ESCAPE);
+        }
+        game.controllerHints |= pad.pressed() != 0;
+        return Gamepad.Frame.IDLE;
+    }
+
+    boolean controllerConnected() {
+        return gamepad.connected();
     }
 
     private int direction(Control negative, Control positive) {
@@ -153,6 +195,7 @@ final class GamePanel extends JPanel {
                                 menu.displayChanged(toggleFullscreen());
                             }
                         } else if (pressed.add(key) && key != KeyEvent.VK_F11) {
+                            game.controllerHints = false;
                             keyPressed(key);
                         }
                     }
@@ -164,6 +207,10 @@ final class GamePanel extends JPanel {
     private void keyPressed(int key) {
         if (menu.open()) {
             menu.keyPressed(key);
+            return;
+        }
+        if (key == KeyEvent.VK_R && game.practice) {
+            startPractice(game.levelNumber());
             return;
         }
         if (key == KeyEvent.VK_R && activeSlot >= 0) {
@@ -178,10 +225,12 @@ final class GamePanel extends JPanel {
                 pauseGame();
             } else if (key == KeyEvent.VK_ENTER) {
                 game.pullBridgeSwitch();
+                saveCompletion();
             } else {
                 Control action = data.action(key);
                 if (action != null) {
                     gameplayKeys.add(key);
+                    playingWithPad = false;
                 }
                 jumpRequested |= action == Control.JUMP;
                 fireRequested |= action == Control.FIRE;
@@ -195,7 +244,7 @@ final class GamePanel extends JPanel {
                     case LEVEL_TITLE -> game.dismissLevelTitle();
                     case DRAGON_TEASER -> game.advanceDragonTeaser();
                     case ENDING -> game.advanceEnding();
-                    case CLEARED, GAME_OVER -> returnToTitle();
+                    case CLEARED, GAME_OVER -> leaveCompletedRun();
                     case LEVEL_CLEAR -> continuePlaying();
                     case TITLE, PAUSED, PLAYING, DYING, BRIDGE_COLLAPSE -> { }
                 }
@@ -206,7 +255,7 @@ final class GamePanel extends JPanel {
                     case DRAGON_TEASER -> game.finishLevel();
                     case ENDING -> game.finishEnding();
                     case LEVEL_TITLE -> game.dismissLevelTitle();
-                    case CLEARED, GAME_OVER -> returnToTitle();
+                    case CLEARED, GAME_OVER -> leaveCompletedRun();
                     case TITLE, PAUSED, PLAYING, DYING, LEVEL_CLEAR, BRIDGE_COLLAPSE -> { }
                 }
             }
@@ -215,18 +264,26 @@ final class GamePanel extends JPanel {
     }
 
     private void pauseGame() {
+        pauseGame(saveNotice);
+    }
+
+    private void pauseGame(String notice) {
         clearGameplayInput();
         game.pause();
-        menu.pause(saveNotice);
+        menu.pause(notice);
     }
 
     private void clearGameplayInput() {
         gameplayKeys.clear();
+        gamepad.neutralize();
+        playingWithPad = false;
+        game.controllerHints = false;
         jumpRequested = false;
         fireRequested = false;
     }
 
     void resumeGame() {
+        clearGameplayInput();
         menu.close();
         game.resume();
     }
@@ -235,6 +292,7 @@ final class GamePanel extends JPanel {
         if (!data.saveSlot(slot, new Game().checkpoint())) {
             return false;
         }
+        clearGameplayInput();
         activeSlot = slot;
         saveNotice = "";
         game.beginIntro();
@@ -274,9 +332,50 @@ final class GamePanel extends JPanel {
         return saved;
     }
 
+    private void saveCompletion() {
+        if (!game.takeCompletion()) return;
+        boolean saved = game.practice ? data.recordPractice(game.levelNumber(), game.practiceTicks, game.score)
+                : data.unlockThrough(game.levelNumber() + 1);
+        if (!saved) saveNotice = "COULD NOT SAVE FREQUENCY PROGRESS";
+    }
+
+    boolean startPractice(int level) {
+        if (level < 1 || level > data.unlockedLevel()) return false;
+        clearGameplayInput();
+        activeSlot = -1;
+        saveNotice = "";
+        game.startPractice(level);
+        menu.close();
+        return true;
+    }
+
+    boolean practicing() {
+        return game.practice;
+    }
+
+    void retryPractice() {
+        startPractice(game.levelNumber());
+    }
+
+    void returnToFrequencyMap() {
+        int level = game.levelNumber();
+        String notice = saveNotice;
+        returnToTitle();
+        menu.frequencyMap(level, notice);
+    }
+
+    private void leaveCompletedRun() {
+        if (game.practice) returnToFrequencyMap();
+        else returnToTitle();
+    }
+
     private void continuePlaying() {
-        game.continueToNextLevel();
-        saveProgress();
+        if (game.practice) {
+            returnToFrequencyMap();
+        } else {
+            game.continueToNextLevel();
+            saveProgress();
+        }
     }
 
     void returnToTitle() {

@@ -62,14 +62,14 @@ final class Cinema {
         }
     }
 
-    static void drawIntro(Graphics2D g, Game.IntroScene scene, int tick, double time) {
+    static void drawIntro(Graphics2D g, Game.IntroScene scene, int tick, double time, boolean controller) {
         Graphics2D shot = openShot(g);
         switch (scene) {
             case TUNING -> RadioCinema.tuning(shot, time);
             case PORTAL -> RadioCinema.portal(shot, time);
             case ON_AIR -> RadioCinema.onAir(shot, time);
         }
-        finishShot(g, shot, time);
+        finishShot(g, shot, time, controller);
 
         switch (scene) {
             case TUNING -> dialogue(g, tick, 111, "SKUPPS - I JUST WANT SOME JAZZ.", "WAIT. SINCE WHEN IS THERE A 13.7?");
@@ -78,14 +78,14 @@ final class Cinema {
         }
     }
 
-    static void drawDragonTeaser(Graphics2D g, Game.DragonScene scene, int tick, double time) {
+    static void drawDragonTeaser(Graphics2D g, Game.DragonScene scene, int tick, double time, boolean controller) {
         Graphics2D shot = openShot(g);
         switch (scene) {
             case TRANSMISSION -> dragonTransmission(shot, time);
             case REVEAL -> dragonReveal(shot, tick, time);
             case BRIDGE -> dragonBridge(shot, tick);
         }
-        finishShot(g, shot, time);
+        finishShot(g, shot, time, controller);
 
         switch (scene) {
             case TRANSMISSION -> dialogue(g, tick, 86, "RADIO - KILOHERTZ IS ON THE AIR.", "SKUPPS - IS THAT A BAND OR A WARNING?");
@@ -94,13 +94,13 @@ final class Cinema {
         }
     }
 
-    static void drawEnding(Graphics2D g, Game.EndingScene scene, int tick, double time) {
+    static void drawEnding(Graphics2D g, Game.EndingScene scene, int tick, double time, boolean controller) {
         Graphics2D shot = openShot(g);
         switch (scene) {
             case SIGN_OFF -> RadioCinema.signOff(shot, time);
             case BACK_HOME -> RadioCinema.backHome(shot, time);
         }
-        finishShot(g, shot, time);
+        finishShot(g, shot, time, controller);
 
         switch (scene) {
             case SIGN_OFF -> dialogue(g, tick, 86, "SKUPPS - GUESS I WON THE REQUEST HOUR.", "RADIO - RETURNING ONE UNPAID GUEST.");
@@ -124,7 +124,7 @@ final class Cinema {
         return shot;
     }
 
-    private static void finishShot(Graphics2D g, Graphics2D shot, double time) {
+    private static void finishShot(Graphics2D g, Graphics2D shot, double time, boolean controller) {
         int curtain = (int) Math.round(65 * (1 - ease(time, 0, 16)));
         if (curtain > 0) {
             fill(shot, BLACK, 13, 14, 294, curtain);
@@ -135,8 +135,8 @@ final class Cinema {
         g.setColor(MID);
         g.drawRect(12, 13, 295, 131);
         g.drawRect(12, 151, 295, 43);
-        text(g, "ENTER / SPACE NEXT", 15, 207, 1, BRIGHT);
-        text(g, "ESC SKIP", 258, 207, 1, BRIGHT);
+        text(g, controller ? "A NEXT" : "ENTER / SPACE NEXT", 15, 207, 1, BRIGHT);
+        text(g, controller ? "B SKIP" : "ESC SKIP", controller ? 270 : 258, 207, 1, BRIGHT);
     }
 
     private static void dialogue(Graphics2D g, int tick, int replyAt, String first, String second) {

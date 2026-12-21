@@ -17,7 +17,7 @@ import static jumpman.PixelArt.fill;
 import static jumpman.PixelArt.text;
 
 final class GameMenu {
-    private enum Page { CLOSED, TITLE, LOAD, NEW_GAME, REPLACE, SETTINGS, CONTROLS, PAUSED, RESTART }
+    private enum Page { CLOSED, TITLE, LOAD, NEW_GAME, REPLACE, SETTINGS, CONTROLS, PAUSED, RESTART, FREQUENCIES }
 
     private record Row(String label, String value, Runnable choose) {}
 
@@ -56,7 +56,7 @@ final class GameMenu {
 
     void pause(String notice) {
         show(Page.PAUSED);
-        status = notice.isEmpty() ? "SAVES RESUME AT THE LEVEL START" : notice;
+        status = notice.isEmpty() && !panel.practicing() ? "SAVES RESUME AT THE LEVEL START" : notice;
     }
 
     void restart() {
@@ -65,6 +65,25 @@ final class GameMenu {
 
     void close() {
         show(Page.CLOSED);
+    }
+
+    void frequencyMap(int level, String notice) {
+        show(Page.FREQUENCIES);
+        selected = level - 1;
+        status = notice;
+    }
+
+    void controllerInput(Gamepad.Frame pad) {
+        if (pad.pressed(Gamepad.B)) {
+            keyPressed(KeyEvent.VK_ESCAPE);
+        } else if (rebind == null) {
+            if (pad.pressed(Gamepad.A)) keyPressed(KeyEvent.VK_ENTER);
+            else if (pad.pressed(Gamepad.START)) keyPressed(KeyEvent.VK_P);
+            else if (pad.pressed(Gamepad.UP)) keyPressed(KeyEvent.VK_UP);
+            else if (pad.pressed(Gamepad.DOWN)) keyPressed(KeyEvent.VK_DOWN);
+            else if (pad.pressed(Gamepad.LEFT)) keyPressed(KeyEvent.VK_LEFT);
+            else if (pad.pressed(Gamepad.RIGHT)) keyPressed(KeyEvent.VK_RIGHT);
+        }
     }
 
     void displayChanged(boolean saved) {
@@ -77,6 +96,18 @@ final class GameMenu {
     }
 
     void keyPressed(int key) {
+        if (page == Page.FREQUENCIES) {
+            switch (key) {
+                case KeyEvent.VK_LEFT -> tuneStation(selected - selected % 2);
+                case KeyEvent.VK_RIGHT -> tuneStation(selected + 1 - selected % 2);
+                case KeyEvent.VK_UP -> tuneStation(selected - 2);
+                case KeyEvent.VK_DOWN -> tuneStation(selected + 2);
+                case KeyEvent.VK_ENTER, KeyEvent.VK_SPACE -> practiceStation();
+                case KeyEvent.VK_ESCAPE -> title();
+                default -> { }
+            }
+            return;
+        }
         if (rebind != null) {
             captureBinding(key);
             return;
@@ -96,9 +127,8 @@ final class GameMenu {
                 }
             }
             case KeyEvent.VK_R -> {
-                if (page == Page.PAUSED) {
-                    restart();
-                }
+                if (page == Page.PAUSED && panel.practicing()) panel.retryPractice();
+                else if (page == Page.PAUSED) restart();
             }
             default -> { }
         }
@@ -110,14 +140,38 @@ final class GameMenu {
     }
 
     void click(int x, int y) {
-        int index = (y - firstRow()) / ROW_HEIGHT;
+        if (page == Page.FREQUENCIES) {
+            int station = FrequencyMap.hit(x, y);
+            if (station >= 0) {
+                tuneStation(station);
+                practiceStation();
+            }
+            return;
+        }
+        int index = (y - firstRow()) / rowHeight();
         if (rebind == null && x >= LEFT && x < LEFT + WIDTH && y >= firstRow() && index < rows.size()) {
             selected = index;
             rows.get(index).choose().run();
         }
     }
 
+    private void tuneStation(int index) {
+        if (index >= 0 && index < Station.ALL.size() && index != selected) {
+            selected = index;
+            panel.tuneMenu();
+            status = "";
+        }
+    }
+
+    private void practiceStation() {
+        if (!panel.startPractice(selected + 1)) status = "STATION LOCKED";
+    }
+
     void draw(Graphics2D g) {
+        if (page == Page.FREQUENCIES) {
+            FrequencyMap.draw(g, data, selected, panel.controllerConnected(), status);
+            return;
+        }
         int top = (Game.HEIGHT - cardHeight()) / 2;
         if (page != Page.TITLE) {
             Graphics2D shade = (Graphics2D) g.create();
@@ -132,19 +186,23 @@ final class GameMenu {
         }
         for (int index = 0; index < rows.size(); index++) {
             Row row = rows.get(index);
-            int y = firstRow() + index * ROW_HEIGHT;
+            int y = firstRow() + index * rowHeight();
             boolean active = index == selected;
-            fill(g, active ? WHITE : DIM, LEFT, y, WIDTH, 14);
+            fill(g, active ? WHITE : DIM, LEFT, y, WIDTH, rowHeight() - 2);
             var color = active ? BLACK : BRIGHT;
-            text(g, row.label(), LEFT + 7, y + 4, 1, color);
-            text(g, row.value(), LEFT + WIDTH - 7 - row.value().length() * 6, y + 4, 1, color);
+            int labelY = y + (rowHeight() - 8) / 2;
+            text(g, row.label(), LEFT + 7, labelY, 1, color);
+            text(g, row.value(), LEFT + WIDTH - 7 - row.value().length() * 6, labelY, 1, color);
         }
-        int footer = firstRow() + rows.size() * ROW_HEIGHT;
+        int footer = firstRow() + rows.size() * rowHeight();
         if (!status.isEmpty()) {
             centered(g, status, page == Page.TITLE ? 211 : footer + 5, 1, WHITE);
         }
         String controls = page == Page.TITLE ? "UP / DOWN SELECT   ENTER CONFIRM"
                 : page == Page.SETTINGS ? "LEFT / RIGHT ADJUST   ESC BACK" : "ENTER CONFIRM   ESC BACK";
+        if (panel.controllerConnected() && rebind == null) {
+            controls = page == Page.TITLE ? "D PAD SELECT   A CONFIRM" : "A CONFIRM   B BACK";
+        }
         if (page != Page.TITLE || status.isEmpty()) {
             centered(g, controls, page == Page.TITLE ? 211 : footer + 17, 1, BRIGHT);
         }
@@ -152,6 +210,10 @@ final class GameMenu {
 
     private int firstRow() {
         return page == Page.TITLE ? 143 : (Game.HEIGHT - cardHeight()) / 2 + 35;
+    }
+
+    private int rowHeight() {
+        return page == Page.TITLE ? 12 : ROW_HEIGHT;
     }
 
     private int cardHeight() {
@@ -167,7 +229,7 @@ final class GameMenu {
             case CONTROLS -> "CONTROLS";
             case PAUSED -> "PAUSED";
             case RESTART -> "RESTART RUN?";
-            case CLOSED, TITLE -> "";
+            case CLOSED, TITLE, FREQUENCIES -> "";
         };
     }
 
@@ -181,10 +243,11 @@ final class GameMenu {
 
     private void refresh() {
         rows = switch (page) {
-            case CLOSED -> List.of();
+            case CLOSED, FREQUENCIES -> List.of();
             case TITLE -> List.of(
                     new Row("CONTINUE", "SAVE SLOTS", () -> show(Page.LOAD)),
                     row("NEW GAME", () -> show(Page.NEW_GAME)),
+                    row("FREQUENCY MAP", () -> frequencyMap(1, "")),
                     row("SETTINGS", () -> settings(Page.TITLE)),
                     row("QUIT", panel::quit));
             case LOAD, NEW_GAME -> slotRows(page == Page.NEW_GAME);
@@ -200,7 +263,11 @@ final class GameMenu {
                     row("CONTROLS", () -> show(Page.CONTROLS)),
                     row("BACK", () -> show(settingsBack)));
             case CONTROLS -> controlRows();
-            case PAUSED -> List.of(
+            case PAUSED -> panel.practicing() ? List.of(
+                    row("RESUME", panel::resumeGame),
+                    row("RETRY STATION", panel::retryPractice),
+                    row("SETTINGS", () -> settings(Page.PAUSED)),
+                    row("FREQUENCY MAP", panel::returnToFrequencyMap)) : List.of(
                     row("RESUME", panel::resumeGame),
                     row("SAVE GAME", () -> status = panel.saveProgress() ? "CHECKPOINT SAVED" : "COULD NOT SAVE GAME"),
                     row("SETTINGS", () -> settings(Page.PAUSED)),

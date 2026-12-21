@@ -46,7 +46,8 @@ final class DragonArenaArt {
             fill(g, SHADOW, x + 2, 191 - wave, 4, 1);
         }
         drawBridge(g, age);
-        drawSwitch(g, floor, pulling, game.canPullBridgeSwitch());
+        String prompt = game.canPullBridgeSwitch() ? (game.controllerHints ? "Y PULL" : "ENTER PULL") : null;
+        drawSwitch(g, floor, pulling, prompt);
 
         if (pulling && age >= 47) {
             int splash = age - 47;
@@ -93,7 +94,7 @@ final class DragonArenaArt {
         }
     }
 
-    private static void drawSwitch(Graphics2D g, int floor, boolean pulled, boolean inReach) {
+    private static void drawSwitch(Graphics2D g, int floor, boolean pulled, String prompt) {
         int x = DragonFight.SWITCH_X;
         fill(g, DIM, x - 7, floor - 6, 14, 6);
         fill(g, BRIGHT, x - 6, floor - 7, 12, 1);
@@ -101,8 +102,8 @@ final class DragonArenaArt {
         int handle = pulled ? x + 7 : x - 6;
         g.drawLine(x, floor - 8, handle, floor - 17);
         fill(g, WHITE, handle - 2, floor - 19, 5, 3);
-        if (inReach) {
-            text(g, "ENTER PULL", 243, floor - 34, 1, WHITE);
+        if (prompt != null) {
+            text(g, prompt, 243, floor - 34, 1, WHITE);
         } else if (!pulled) {
             text(g, "SWITCH", 264, floor - 34, 1, BRIGHT);
         }
@@ -124,7 +125,7 @@ final class DragonArenaArt {
             int wave = (x / 8 + time / 5) % 4;
             fill(g, MID, x, 139 + wave, 6, 1);
         }
-        drawSwitch(g, floor, true, false);
+        drawSwitch(g, floor, true, null);
     }
 
     private static void drawDragon(Graphics2D g, int x, int feet, int facing, int tick, int fall) {

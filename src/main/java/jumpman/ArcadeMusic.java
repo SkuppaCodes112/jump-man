@@ -25,7 +25,11 @@ final class ArcadeMusic {
     private final ArrayBlockingQueue<Kind> pending = new ArrayBlockingQueue<>(16);
     private volatile int volume;
     private volatile int soundVolume;
-    private volatile int towerChips = -1;
+    private record Signal(int track, int layers) {}
+    private static final Signal NO_SIGNAL = new Signal(-1, -1);
+    private static final Signal[] TOWER = {new Signal(0, 0), new Signal(0, 1), new Signal(0, 2), new Signal(0, 3)};
+    private static final Signal[] ECHO = {new Signal(1, 0), new Signal(1, 1), new Signal(1, 2), new Signal(1, 3)};
+    private volatile Signal signal = NO_SIGNAL;
     private volatile boolean focused = true;
 
     void start() {
@@ -47,8 +51,10 @@ final class ArcadeMusic {
         soundVolume = volume;
     }
 
-    void setTowerChips(int chips) {
-        towerChips = chips;
+    void setSignal(Level level, int chips) {
+        if (level == Level.SIGNAL_TOWER) signal = TOWER[chips];
+        else if (level == Level.ECHO_CORE) signal = ECHO[(chips * 3 + 2) / 5];
+        else signal = NO_SIGNAL;
     }
 
     void playEffect(Kind cue) {
@@ -62,33 +68,38 @@ final class ArcadeMusic {
             output.open(FORMAT, 2048);
             output.start();
             short[] melody = renderLoop();
-            short[][] tower = renderSignalTower();
+            short[][][] tracks = {renderSignalTower(), renderEchoCore()};
             short[][] effects = new short[Kind.values().length][];
             for (Kind kind : Kind.values()) {
                 effects[kind.ordinal()] = renderEffect(kind);
             }
             List<Voice> voices = new ArrayList<>();
-            double[] layerGain = new double[tower.length];
+            double[][] layerGain = new double[tracks.length][4];
             byte[] buffer = new byte[512];
-            double towerGain = 0;
+            double signalGain = 0;
             double musicGain = 0;
             int position = 0;
             while (true) {
                 boolean audible = focused;
                 double targetVolume = audible ? volume / 100.0 : 0;
                 double effectGain = audible ? soundVolume / 100.0 : 0;
-                int layers = towerChips;
+                Signal selected = signal;
                 if (!audible) voices.clear();
                 for (Kind cue; (cue = pending.poll()) != null;) {
                     if (audible && voices.size() < 8) voices.add(new Voice(effects[cue.ordinal()]));
                 }
                 for (int i = 0; i < buffer.length; i += 2) {
-                    towerGain += ((layers >= 0 ? 1 : 0) - towerGain) * 0.001;
+                    signalGain += ((selected.track() >= 0 ? 1 : 0) - signalGain) * 0.001;
                     musicGain += (targetVolume - musicGain) * 0.003;
-                    double soundtrack = melody[position] * (1 - towerGain);
-                    for (int layer = 0; layer < tower.length; layer++) {
-                        layerGain[layer] += ((layers >= layer ? 1 : 0) - layerGain[layer]) * 0.002;
-                        soundtrack += tower[layer][position] * layerGain[layer] * towerGain;
+                    double soundtrack = melody[position] * (1 - signalGain);
+                    for (int track = 0; track < tracks.length; track++) {
+                        for (int layer = 0; layer < tracks[track].length; layer++) {
+                            double gain = layerGain[track][layer];
+                            boolean enabled = selected.track() == track && layer <= selected.layers();
+                            gain += ((enabled ? 1 : 0) - gain) * 0.002;
+                            layerGain[track][layer] = gain;
+                            soundtrack += tracks[track][layer][position] * gain * signalGain;
+                        }
                     }
                     double mixed = soundtrack * musicGain;
                     for (int voice = voices.size() - 1; voice >= 0; voice--) {
@@ -120,9 +131,17 @@ final class ArcadeMusic {
     }
 
     static short[][] renderSignalTower() {
+        return renderSignal(new int[]{45, 45, 48, 43, 45, 50, 48, 43},
+                new int[]{69, 0, 72, 0, 74, 0, 0, 76, 72, 0, 69, 0, 67, 0, 0, 0}, false);
+    }
+
+    static short[][] renderEchoCore() {
+        return renderSignal(new int[]{43, 43, 46, 41, 43, 48, 46, 41},
+                new int[]{67, 0, 0, 70, 0, 0, 74, 0, 65, 0, 0, 69, 0, 0, 72, 0}, true);
+    }
+
+    private static short[][] renderSignal(int[] roots, int[] calls, boolean echo) {
         short[][] layers = new short[4][MELODY.length * STEP_SAMPLES];
-        int[] roots = {45, 45, 48, 43, 45, 50, 48, 43};
-        int[] calls = {69, 0, 72, 0, 74, 0, 0, 76, 72, 0, 69, 0, 67, 0, 0, 0};
         for (int step = 0; step < MELODY.length; step++) {
             double root = frequency(roots[step / 8]);
             double lead = frequency(calls[step % calls.length]);
@@ -131,15 +150,15 @@ final class ArcadeMusic {
                 double part = i / (double) STEP_SAMPLES;
                 double edge = Math.min(1, Math.min(i, STEP_SAMPLES - 1 - i) / 96.0);
                 int offset = step * STEP_SAMPLES + i;
-                layers[0][offset] = (short) (1200 * edge * (wave(time * root) + 0.35 * wave(time * root * 1.5)));
-                if (step % 2 == 0) {
+                layers[0][offset] = (short) (1200 * edge * (wave(time * root) + 0.35 * wave(time * root * (echo ? 2 : 1.5))));
+                if (step % (echo ? 4 : 2) == 0) {
                     double envelope = Math.exp(-part * 8) * edge;
                     layers[1][offset] = (short) (1600 * envelope * wave((42 + 55 * Math.exp(-time * 80)) * time));
                     layers[2][offset] = (short) (1550 * edge * (1 - part) * pulse(time * root / 2, 0.42));
                 }
                 if (lead > 0) {
                     layers[3][offset] = (short) (2100 * edge * (1 - part) * (1 - part)
-                            * (wave(time * lead) + 0.2 * wave(time * lead * 2)));
+                            * (wave(time * lead) + 0.2 * wave(time * lead * (echo ? 3 : 2))));
                 }
             }
         }

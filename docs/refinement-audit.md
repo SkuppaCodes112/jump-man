@@ -22,27 +22,48 @@ The current ground settings reach full running speed in three 60 Hz simulation t
 
 Both experiments stayed outside the playtest build. The planner results flag a route that needs another timing pass. They do not prove that the level is impossible with either candidate.
 
+## Controller, frequency map, and campaign pass
+
+- The Windows launcher includes an optional Java 22 XInput adapter. Keyboard input remains available. The pad has stick dead zones, no fresh presses on reconnect until the pad goes neutral, and a pause if an active controller disappears mid-run. [Microsoft XInput documentation](https://learn.microsoft.com/en-us/windows/win32/api/xinput/nf-xinput-xinputgetstate)
+- The Frequency Map shows all eleven stations with locked and open states. Legacy campaign saves establish the initial unlock point, and reaching new stations extends the unlock history. Practice has separate time and score records. It never writes a campaign checkpoint.
+- Hazard messages identify what hit Skupps, including separate Kilohertz contact, fire, and landing-wave messages. The boss keeps its bridge-switch objective and existing timing.
+
+| Station | Changes |
+| --- | --- |
+| Signal Tower | Safe first chip, movement prompts, radio circuits, and chip-driven percussion, bass, and melody |
+| Relay Works | A lower-deck shortcut to the middle deck and separate upper and lower route markers |
+| Steam Shaft | Vent gauges show idle, warning, and active states |
+| Static Yard | A longer first crack timer and a meter that drains before a cracked deck drops |
+| Echo Core | Chip-driven waveform arcs and a second layered music prototype |
+| Dead Air | The laser rack shows pickup state and the HUD reminds players which fire control they are using |
+| Signal Press | Crusher warning and fully raised indicators show a safe crossing window |
+| Ember Relay | A first chip outside the opening ember zone and optional drifting ash |
+| Carrier Bay | Dock lamps show when shuttles are aligned with each dock |
+| Antenna Keep | A chip bank shows progress through the final collection challenge |
+| Antenna Roost | Phase hints, hit explanations, and boss practice from the map after unlocking it |
+
 ## Remaining work from the report
 
 | Area | Evidence from this pass | Work to verify |
 | --- | --- | --- |
 | Character and presentation | Larger gameplay sprite, idle and landing poses, recoil, and a new Signal Tower art pass | Review the silhouette in every level, then refine turns, climbing frames, and victory animation |
-| Menu and HUD | 13.7 FM title detail, simpler HUD, contextual prompts, and separate sound settings | Full radio-themed menu, a larger text option, controller navigation, frequency map, and extras |
-| Progress and practice | Existing checkpoints resume, including the Antenna Roost checkpoint | Persistent unlocks and records, level select, and a dedicated boss practice mode |
-| Level design | Signal Tower teaches movement before the first patrol. The full route still clears all ten stages. | Independent Signal Tower playtests and layout or pacing passes for the remaining levels |
-| Kilohertz | The replay verifies attack warnings, laser deflection, running beneath the leap, the switch, and the ending. | Phase tuning, clearer cause-of-death feedback, and practice-mode balance |
-| Music and sound | Synthesized effects and one chip-driven prototype track are playable | Replace or develop the prototype with SKUPPA's tracks, then mix themes across the campaign and listen on real hardware |
-| Accessibility | Remapping, independent volume, and Reduced Motion control implemented effects | Gamepad support and disconnect tests, larger text, assist settings, and testing with players who use them |
+| Menu and HUD | Frequency Map, controller navigation, contextual prompts, and separate audio settings | Larger text mode and extras |
+| Progress and practice | Persistent unlocks, stage practice, score and time records, and boss practice | Secrets and rankings after the campaign is balanced |
+| Level design | Every level received a route, pacing, or readability pass | Independent playtests to judge difficulty and decide which layouts need a wider redesign |
+| Kilohertz | Phase and hit messages, boss practice, and replay coverage for the bridge fight | Playtest decisions on changing attack phases or timing |
+| Music and sound | Effects and chip-driven prototype tracks for Signal Tower and Echo Core | Finish the soundtrack with SKUPPA's tracks and listen on real hardware |
+| Accessibility | Remapping, XInput controls, independent volume, and Reduced Motion | Physical controller testing, larger text, assist settings, and feedback from players who use them |
 | Technical structure | Gameplay events feed a separate effects renderer and audio mixer. Save recovery has a repeatable check. | Frame timing on different PCs, actual Windows fullscreen testing, and further renderer or level-data separation as those features grow |
 
 ## Verification
 
-The deterministic replay clears all ten stages, then pulls the bridge switch and reaches Game Clear. It also checks moving-platform carry, ember damage, cutscene transitions, boss deflection, boss checkpoint loading, and ending controls. Offscreen render checks cover the title, settings, and Signal Tower. Listening tests, controller hardware, fullscreen transitions, and independent playtests are separate checks still to run.
+The deterministic replay clears all ten stages, then pulls the bridge switch and reaches Game Clear. It also checks moving-platform carry, ember damage, cutscene transitions, boss deflection, boss checkpoint loading, and ending controls. Automated checks also cover the Relay Works shortcut, the first cracked deck, the safer Ember Relay pickup, XInput binding logic, controller reconnection, map unlocks, practice records, and save isolation. The Windows build successfully polled the native XInput library. The test machine reported no attached controller, so physical controller play, fullscreen transitions, listening, and independent player feedback remain manual checks.
 
 Run the standalone save, audio, and input checks from PowerShell with a JDK and a local game build. Set `$gameJar` to the `app/jump-man.jar` file inside that build.
 
 ```powershell
 $checks = Join-Path ([IO.Path]::GetTempPath()) ('skupps-checks-' + [guid]::NewGuid())
-javac --release 21 -cp $gameJar -d $checks src/test/java/jumpman/RefinementChecks.java
+javac --release 21 -cp $gameJar -d $checks src/test/java/jumpman/RefinementChecks.java src/test/java/jumpman/FrequencyChecks.java
 java '-Djava.awt.headless=true' -cp "$checks;$gameJar" jumpman.RefinementChecks
+java '--enable-native-access=ALL-UNNAMED' '-Djava.awt.headless=true' -cp "$checks;$gameJar" jumpman.FrequencyChecks --xinput
 ```
