@@ -1,6 +1,6 @@
 # SKUPPS JUMP ! pre-push review
 
-This review covers the v0.2.5 playtest and the local refinement branch. The report's roadmap places the larger redesign across several versions. Signal Tower serves as the first playable example for the new art, onboarding, and layered audio.
+This review covers the changes between the v0.2.5 and v0.2.6 playtests. The report's roadmap places the larger redesign across several versions. Signal Tower serves as the first playable example for the new art, onboarding, and layered audio.
 
 ## What changed in the local build
 
@@ -52,12 +52,14 @@ Both experiments stayed outside the playtest build. The planner results flag a r
 | Level design | Every level received a route, pacing, or readability pass | Independent playtests to judge difficulty and decide which layouts need a wider redesign |
 | Kilohertz | Phase and hit messages, boss practice, and replay coverage for the bridge fight | Playtest decisions on changing attack phases or timing |
 | Music and sound | Effects and chip-driven prototype tracks for Signal Tower and Echo Core | Finish the soundtrack with SKUPPA's tracks and listen on real hardware |
-| Accessibility | Remapping, XInput controls, independent volume, and Reduced Motion | Physical controller testing, larger text, assist settings, and feedback from players who use them |
+| Accessibility | Remapping, XInput controls verified with a physical controller, independent volume, and Reduced Motion | Larger text, assist settings, and feedback from players who use them |
 | Technical structure | Gameplay events feed a separate effects renderer and audio mixer. Save recovery has a repeatable check. | Frame timing on different PCs, actual Windows fullscreen testing, and further renderer or level-data separation as those features grow |
 
 ## Verification
 
-The deterministic replay clears all ten stages, then pulls the bridge switch and reaches Game Clear. It also checks moving-platform carry, ember damage, cutscene transitions, boss deflection, boss checkpoint loading, and ending controls. Automated checks also cover the Relay Works shortcut, the first cracked deck, the safer Ember Relay pickup, XInput binding logic, controller reconnection, map unlocks, practice records, and save isolation. The Windows build successfully polled the native XInput library. The test machine reported no attached controller, so physical controller play, fullscreen transitions, listening, and independent player feedback remain manual checks.
+The deterministic replay clears all ten stages, then pulls the bridge switch and reaches Game Clear. It also checks moving-platform carry, ember damage, cutscene transitions, boss deflection, boss checkpoint loading, and ending controls. Automated checks also cover the Relay Works shortcut, the first cracked deck, the safer Ember Relay pickup, XInput binding logic, controller reconnection, map unlocks, practice records, and save isolation.
+
+A physical controller playtest in the Windows build verified Frequency Map navigation and Antenna Roost practice. The laser fired and Kilohertz deflected it. Pressing Y at the switch dropped the bridge and recorded the clear on the map. Unplugging paused play, and a fresh A press resumed after reconnecting. The playtest used a separate profile with all stations unlocked, and practice left its campaign checkpoint intact.
 
 Run the standalone save, audio, and input checks from PowerShell with a JDK and a local game build. Set `$gameJar` to the `app/jump-man.jar` file inside that build.
 

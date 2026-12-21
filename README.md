@@ -4,8 +4,8 @@ SKUPPS JUMP ! is a black-and-white arcade platformer for Windows with a 16-bit-e
 
 ## Install and play
 
-1. [Download the v0.2.5 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.2.5-playtest/SKUPPS-JUMP-0.2.5-Playtest-Windows-x64.exe). Java is included.
-2. Open **SKUPPS-JUMP-0.2.5-Playtest-Windows-x64.exe** and follow the setup prompts.
+1. [Download the v0.2.6 Windows x64 playtest installer](https://github.com/SkuppaCodes112/jump-man/releases/download/v0.2.6-playtest/SKUPPS-JUMP-0.2.6-Playtest-Windows-x64.exe). Java is included.
+2. Open **SKUPPS-JUMP-0.2.6-Playtest-Windows-x64.exe** and follow the setup prompts.
 3. Open **SKUPPS JUMP !** from the Windows Start menu. Choose **New Game** and select a save slot, or choose **Continue** to load a checkpoint.
 
 Skupps tunes to 13.7 FM looking for jazz and gets pulled through a portal into the radio. Collect signal chips and reach the antennas to tune your way home.
@@ -54,11 +54,11 @@ Each stage opens with its level number and name. The title clears automatically,
 | F11 | Switch between windowed and fullscreen |
 | R | Restart the run |
 
-### Local refinement build
+### Frequency Map and controller support
 
 - Choose **Frequency Map** on the title screen to practise a station. Stations unlock as you reach them in the campaign. An existing checkpoint also unlocks its station and every earlier one.
 - Practice starts at the beginning of the chosen stage. It records the best clear time and score separately from your campaign saves. **Antenna Roost** becomes a boss practice option once you unlock it.
-- The Windows app built with JDK 22 or later supports XInput controllers. Move and climb with the left stick or D-pad. Use **A** to jump or confirm, **X** or **RT** to fire, **Y** to pull the bridge switch, **Start** to pause, and **B** to go back or skip a cutscene. A controller-driven run pauses if the controller disconnects.
+- The Windows installer supports XInput controllers. Move and climb with the left stick or D-pad. Use **A** to jump or confirm, **X** or **RT** to fire, **Y** to pull the bridge switch, **Start** to pause, and **B** to go back or skip a cutscene. If the controller disconnects during play, reconnect it and press **A** to resume.
 
 ### Kilohertz cutscene preview
 
@@ -68,7 +68,7 @@ Each stage opens with its level number and name. The title clears automatically,
 
 ![Skupps runs beneath Kilohertz and pulls the switch to drop the bridge in Antenna Roost](docs/skupps-kilohertz-boss-50fps.gif)
 
-[Try the full-game playtest](https://github.com/SkuppaCodes112/jump-man/releases/tag/v0.2.5-playtest)
+[Try the full-game playtest](https://github.com/SkuppaCodes112/jump-man/releases/tag/v0.2.6-playtest)
 
 ### Ending preview
 
