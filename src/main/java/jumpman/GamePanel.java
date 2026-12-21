@@ -28,6 +28,7 @@ final class GamePanel extends JPanel {
     private final ArcadeMusic music = new ArcadeMusic();
     private final GameMenu menu;
     private final SequencedSet<Integer> pressed = new LinkedHashSet<>();
+    private final SequencedSet<Integer> gameplayKeys = new LinkedHashSet<>();
     private final Timer timer = new Timer(8, event -> update());
     private long nextTick;
     private boolean windowFocused = true;
@@ -42,6 +43,7 @@ final class GamePanel extends JPanel {
         this.displayMode = displayMode;
         menu = new GameMenu(this, data);
         music.setVolume(data.volume());
+        music.setSoundVolume(data.soundVolume());
         setBackground(Color.BLACK);
         setPreferredSize(new Dimension(Game.WIDTH * 3, Game.HEIGHT * 3));
         bind(KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_UP, KeyEvent.VK_DOWN,
@@ -75,8 +77,7 @@ final class GamePanel extends JPanel {
         windowFocused = false;
         music.setFocused(false);
         pressed.clear();
-        jumpRequested = false;
-        fireRequested = false;
+        clearGameplayInput();
         if (game.screen == Game.Screen.PLAYING) {
             pauseGame();
         }
@@ -97,18 +98,32 @@ final class GamePanel extends JPanel {
                 int horizontal = direction(Control.LEFT, Control.RIGHT);
                 int vertical = direction(Control.UP, Control.DOWN);
                 boolean fire = fireRequested || held(Control.FIRE);
+                int previousTick = game.tick;
                 game.step(new Game.Input(horizontal, vertical, jumpRequested, held(Control.JUMP), fire));
+                if (game.tick != previousTick) {
+                    for (var cue : game.feedback()) {
+                        if (cue.tick() == game.tick) music.playEffect(cue.kind());
+                    }
+                }
+                if (game.screen != Game.Screen.PLAYING) {
+                    gameplayKeys.clear();
+                }
             }
             jumpRequested = false;
             fireRequested = false;
             nextTick += STEP_NS;
         }
+        music.setTowerChips(switch (game.screen) {
+            case LEVEL_TITLE, PLAYING, DYING, PAUSED, LEVEL_CLEAR ->
+                    game.level() == Level.SIGNAL_TOWER ? game.chipCount : -1;
+            default -> -1;
+        });
         renderProgress = Math.clamp(1.0 - (nextTick - now) / (double) STEP_NS, 0.0, 1.0);
         repaint();
     }
 
     private int direction(Control negative, Control positive) {
-        for (int key : pressed.reversed()) {
+        for (int key : gameplayKeys.reversed()) {
             Control action = data.action(key);
             if (action == negative) {
                 return -1;
@@ -121,7 +136,7 @@ final class GamePanel extends JPanel {
     }
 
     private boolean held(Control control) {
-        return pressed.stream().anyMatch(key -> data.action(key) == control);
+        return gameplayKeys.stream().anyMatch(key -> data.action(key) == control);
     }
 
     private void bind(int... keys) {
@@ -133,6 +148,7 @@ final class GamePanel extends JPanel {
                     @Override
                     public void actionPerformed(ActionEvent event) {
                         if (released) {
+                            gameplayKeys.remove(key);
                             if (pressed.remove(key) && key == KeyEvent.VK_F11) {
                                 menu.displayChanged(toggleFullscreen());
                             }
@@ -164,6 +180,9 @@ final class GamePanel extends JPanel {
                 game.pullBridgeSwitch();
             } else {
                 Control action = data.action(key);
+                if (action != null) {
+                    gameplayKeys.add(key);
+                }
                 jumpRequested |= action == Control.JUMP;
                 fireRequested |= action == Control.FIRE;
             }
@@ -196,10 +215,15 @@ final class GamePanel extends JPanel {
     }
 
     private void pauseGame() {
-        jumpRequested = false;
-        fireRequested = false;
+        clearGameplayInput();
         game.pause();
         menu.pause(saveNotice);
+    }
+
+    private void clearGameplayInput() {
+        gameplayKeys.clear();
+        jumpRequested = false;
+        fireRequested = false;
     }
 
     void resumeGame() {
@@ -237,6 +261,7 @@ final class GamePanel extends JPanel {
     }
 
     void loadSlot(int slot, Game.Checkpoint checkpoint) {
+        clearGameplayInput();
         activeSlot = slot;
         saveNotice = "";
         game.load(checkpoint);
@@ -255,6 +280,7 @@ final class GamePanel extends JPanel {
     }
 
     void returnToTitle() {
+        clearGameplayInput();
         activeSlot = -1;
         saveNotice = "";
         game.returnToTitle();
@@ -273,8 +299,7 @@ final class GamePanel extends JPanel {
             return false;
         }
         pressed.clear();
-        jumpRequested = false;
-        fireRequested = false;
+        clearGameplayInput();
         displayMode.accept(data.fullscreen());
         return true;
     }
@@ -285,6 +310,18 @@ final class GamePanel extends JPanel {
         }
         music.setVolume(data.volume());
         return true;
+    }
+
+    boolean setSoundVolume(int amount) {
+        if (!data.setSoundVolume(amount)) {
+            return false;
+        }
+        music.setSoundVolume(data.soundVolume());
+        return true;
+    }
+
+    void tuneMenu() {
+        music.playEffect(GameFeedback.Kind.TUNE);
     }
 
     private int screenScale() {

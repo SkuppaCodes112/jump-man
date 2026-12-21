@@ -31,10 +31,17 @@ final class Cinema {
         g.drawLine(301, 204, 280, 204);
         g.drawLine(301, 204, 301, 191);
 
-        logoLine(g, FIRST_LINE, 37, 6, tick);
-        logoLine(g, SECOND_LINE, 94, 6, tick + 20);
-        SkuppsArt.drawStanding(g, 26, 113, 2);
-        miniRadio(g, 264, 120 + (int) Math.round(2 * Math.sin(tick * 0.08)));
+        logoLine(g, FIRST_LINE, 25, 6, tick);
+        logoLine(g, SECOND_LINE, 77, 6, tick + 20);
+        SkuppsArt.drawStanding(g, 26, 106, 2);
+        miniRadio(g, 264, 116 + (int) Math.round(2 * Math.sin(tick * 0.08)));
+        fill(g, BLACK, 120, 124, 80, 14);
+        g.setColor(MID);
+        g.drawRect(120, 124, 79, 13);
+        text(g, "13.7 FM", 140, 128, 1, WHITE);
+        int needle = 87 + (int) (17 * (1 + Math.sin(tick * 0.04)));
+        g.drawLine(87, 136, 120, 136);
+        fill(g, BRIGHT, needle, 132, 2, 5);
         g.setColor(BRIGHT);
         g.drawLine(28, 107, 34, 107);
         g.drawLine(31, 104, 31, 110);
@@ -195,7 +202,7 @@ final class Cinema {
             g.drawLine(x, 54, x, 107);
             g.drawLine(x, 54, 160, 100);
         }
-        SkuppsArt.drawStanding(g, 35, 83, 2);
+        SkuppsArt.drawStanding(g, 35, 77, 2);
         fill(g, DIM, 265, 100, 16, 7);
         fill(g, WHITE, 273, 89, 2, 12);
         fill(g, tick / 12 % 2 == 0 ? WHITE : MID, 270, 87, 8, 4);

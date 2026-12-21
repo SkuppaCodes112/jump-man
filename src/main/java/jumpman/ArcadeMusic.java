@@ -1,9 +1,13 @@
 package jumpman;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ArrayBlockingQueue;
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.SourceDataLine;
+import jumpman.GameFeedback.Kind;
 
 final class ArcadeMusic {
     private static final int RATE = 22_050;
@@ -18,7 +22,10 @@ final class ArcadeMusic {
     };
     private static final int[] BASS = {48, 46, 44, 43, 48, 41, 44, 43};
 
+    private final ArrayBlockingQueue<Kind> pending = new ArrayBlockingQueue<>(16);
     private volatile int volume;
+    private volatile int soundVolume;
+    private volatile int towerChips = -1;
     private volatile boolean focused = true;
 
     void start() {
@@ -31,19 +38,65 @@ final class ArcadeMusic {
 
     void setFocused(boolean focused) {
         this.focused = focused;
+        if (!focused) {
+            pending.clear();
+        }
+    }
+
+    void setSoundVolume(int volume) {
+        soundVolume = volume;
+    }
+
+    void setTowerChips(int chips) {
+        towerChips = chips;
+    }
+
+    void playEffect(Kind cue) {
+        if (focused && soundVolume > 0) {
+            pending.offer(cue);
+        }
     }
 
     private void play() {
         try (SourceDataLine output = AudioSystem.getSourceDataLine(FORMAT)) {
-            output.open(FORMAT, 4096);
+            output.open(FORMAT, 2048);
             output.start();
             short[] melody = renderLoop();
-            byte[] buffer = new byte[1024];
+            short[][] tower = renderSignalTower();
+            short[][] effects = new short[Kind.values().length][];
+            for (Kind kind : Kind.values()) {
+                effects[kind.ordinal()] = renderEffect(kind);
+            }
+            List<Voice> voices = new ArrayList<>();
+            double[] layerGain = new double[tower.length];
+            byte[] buffer = new byte[512];
+            double towerGain = 0;
+            double musicGain = 0;
             int position = 0;
             while (true) {
-                int gain = focused ? volume : 0;
+                boolean audible = focused;
+                double targetVolume = audible ? volume / 100.0 : 0;
+                double effectGain = audible ? soundVolume / 100.0 : 0;
+                int layers = towerChips;
+                if (!audible) voices.clear();
+                for (Kind cue; (cue = pending.poll()) != null;) {
+                    if (audible && voices.size() < 8) voices.add(new Voice(effects[cue.ordinal()]));
+                }
                 for (int i = 0; i < buffer.length; i += 2) {
-                    int sample = melody[position] * gain / 100;
+                    towerGain += ((layers >= 0 ? 1 : 0) - towerGain) * 0.001;
+                    musicGain += (targetVolume - musicGain) * 0.003;
+                    double soundtrack = melody[position] * (1 - towerGain);
+                    for (int layer = 0; layer < tower.length; layer++) {
+                        layerGain[layer] += ((layers >= layer ? 1 : 0) - layerGain[layer]) * 0.002;
+                        soundtrack += tower[layer][position] * layerGain[layer] * towerGain;
+                    }
+                    double mixed = soundtrack * musicGain;
+                    for (int voice = voices.size() - 1; voice >= 0; voice--) {
+                        Voice active = voices.get(voice);
+                        mixed += active.samples[active.position++] * effectGain;
+                        if (active.position == active.samples.length) voices.remove(voice);
+                    }
+                    int sample = Math.clamp((int) mixed, Short.MIN_VALUE, Short.MAX_VALUE);
                     buffer[i] = (byte) sample;
                     buffer[i + 1] = (byte) (sample >> 8);
                     position = (position + 1) % melody.length;
@@ -55,6 +108,89 @@ final class ArcadeMusic {
         } catch (LineUnavailableException | IllegalArgumentException ignored) {
             // The game can run on a device with no Java audio output.
         }
+    }
+
+    private static final class Voice {
+        final short[] samples;
+        int position;
+
+        Voice(short[] samples) {
+            this.samples = samples;
+        }
+    }
+
+    static short[][] renderSignalTower() {
+        short[][] layers = new short[4][MELODY.length * STEP_SAMPLES];
+        int[] roots = {45, 45, 48, 43, 45, 50, 48, 43};
+        int[] calls = {69, 0, 72, 0, 74, 0, 0, 76, 72, 0, 69, 0, 67, 0, 0, 0};
+        for (int step = 0; step < MELODY.length; step++) {
+            double root = frequency(roots[step / 8]);
+            double lead = frequency(calls[step % calls.length]);
+            for (int i = 0; i < STEP_SAMPLES; i++) {
+                double time = i / (double) RATE;
+                double part = i / (double) STEP_SAMPLES;
+                double edge = Math.min(1, Math.min(i, STEP_SAMPLES - 1 - i) / 96.0);
+                int offset = step * STEP_SAMPLES + i;
+                layers[0][offset] = (short) (1200 * edge * (wave(time * root) + 0.35 * wave(time * root * 1.5)));
+                if (step % 2 == 0) {
+                    double envelope = Math.exp(-part * 8) * edge;
+                    layers[1][offset] = (short) (1600 * envelope * wave((42 + 55 * Math.exp(-time * 80)) * time));
+                    layers[2][offset] = (short) (1550 * edge * (1 - part) * pulse(time * root / 2, 0.42));
+                }
+                if (lead > 0) {
+                    layers[3][offset] = (short) (2100 * edge * (1 - part) * (1 - part)
+                            * (wave(time * lead) + 0.2 * wave(time * lead * 2)));
+                }
+            }
+        }
+        return layers;
+    }
+
+    static short[] renderEffect(Kind kind) {
+        double start = switch (kind) {
+            case JUMP -> 210;
+            case LAND -> 105;
+            case CHIP -> 580;
+            case SIGNAL -> 524;
+            case CLEAR -> 392;
+            case LASER -> 760;
+            case SENTRY -> 330;
+            case KNOCKOUT -> 275;
+            case TUNE -> 780;
+        };
+        double end = switch (kind) {
+            case JUMP -> 430;
+            case LAND -> 46;
+            case CHIP -> 880;
+            case SIGNAL -> 1048;
+            case CLEAR -> 1175;
+            case LASER -> 240;
+            case SENTRY -> 65;
+            case KNOCKOUT -> 86;
+            case TUNE -> 620;
+        };
+        int milliseconds = switch (kind) {
+            case JUMP, LASER -> 95;
+            case LAND -> 70;
+            case CHIP, SENTRY -> 145;
+            case SIGNAL, KNOCKOUT -> 240;
+            case CLEAR -> 320;
+            case TUNE -> 45;
+        };
+        short[] effect = new short[RATE * milliseconds / 1000];
+        int level = kind == Kind.TUNE ? 1250 : 3900;
+        for (int i = 0; i < effect.length; i++) {
+            double time = i / (double) RATE;
+            double part = i / (double) (effect.length - 1);
+            double phase = time * (start + (end - start) * part / 2);
+            double envelope = Math.min(i / 48.0, 1) * (1 - part) * (1 - part);
+            effect[i] = (short) (level * envelope * (wave(phase) + 0.24 * wave(2 * phase)));
+        }
+        return effect;
+    }
+
+    private static double wave(double phase) {
+        return Math.sin(2 * Math.PI * phase);
     }
 
     static short[] renderLoop() {

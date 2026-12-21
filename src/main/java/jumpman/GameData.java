@@ -32,9 +32,10 @@ final class GameData {
     }
 
     private static final Control[] CONTROLS = Control.values();
+    private record Settings(boolean fullscreen, int music, int sound, boolean reducedMotion) {}
+
     private final Path directory;
-    private boolean fullscreen;
-    private int volume;
+    private Settings settings;
     private EnumMap<Control, Integer> keys = defaults();
 
     static GameData open() {
@@ -46,8 +47,10 @@ final class GameData {
     GameData(Path directory) {
         this.directory = directory;
         Properties file = read(directory.resolve("settings.properties"));
-        fullscreen = Boolean.parseBoolean(file.getProperty("fullscreen"));
-        volume = Math.clamp(integer(file, "volume", 45), 0, 100);
+        int music = Math.clamp(integer(file, "volume", 45), 0, 100);
+        int sound = Math.clamp(integer(file, "sound", music == 0 ? 0 : 55), 0, 100);
+        settings = new Settings(Boolean.parseBoolean(file.getProperty("fullscreen")), music, sound,
+                Boolean.parseBoolean(file.getProperty("reducedMotion")));
         EnumMap<Control, Integer> stored = new EnumMap<>(Control.class);
         for (Control control : CONTROLS) {
             int key = integer(file, control.name(), control.primary);
@@ -60,19 +63,35 @@ final class GameData {
     }
 
     boolean fullscreen() {
-        return fullscreen;
+        return settings.fullscreen();
     }
 
     int volume() {
-        return volume;
+        return settings.music();
+    }
+
+    int soundVolume() {
+        return settings.sound();
+    }
+
+    boolean reducedMotion() {
+        return settings.reducedMotion();
     }
 
     boolean setFullscreen(boolean enabled) {
-        return saveSettings(enabled, volume, keys);
+        return saveSettings(new Settings(enabled, volume(), soundVolume(), reducedMotion()), keys);
     }
 
     boolean setVolume(int amount) {
-        return saveSettings(fullscreen, Math.clamp(amount, 0, 100), keys);
+        return saveSettings(new Settings(fullscreen(), Math.clamp(amount, 0, 100), soundVolume(), reducedMotion()), keys);
+    }
+
+    boolean setSoundVolume(int amount) {
+        return saveSettings(new Settings(fullscreen(), volume(), Math.clamp(amount, 0, 100), reducedMotion()), keys);
+    }
+
+    boolean setReducedMotion(boolean enabled) {
+        return saveSettings(new Settings(fullscreen(), volume(), soundVolume(), enabled), keys);
     }
 
     int primary(Control control) {
@@ -115,11 +134,11 @@ final class GameData {
         }
         EnumMap<Control, Integer> updated = new EnumMap<>(keys);
         updated.put(control, key);
-        return saveSettings(fullscreen, volume, updated);
+        return saveSettings(settings, updated);
     }
 
     boolean resetControls() {
-        return saveSettings(fullscreen, volume, defaults());
+        return saveSettings(settings, defaults());
     }
 
     static boolean assignable(int key) {
@@ -141,7 +160,15 @@ final class GameData {
     }
 
     Game.Checkpoint loadSlot(int slot) {
-        Properties file = read(slotPath(slot));
+        Game.Checkpoint primary = checkpoint(read(slotPath(slot)));
+        return primary == null ? checkpoint(read(backupPath(slot))) : primary;
+    }
+
+    boolean slotHasFiles(int slot) {
+        return Files.exists(slotPath(slot)) || Files.exists(backupPath(slot));
+    }
+
+    private static Game.Checkpoint checkpoint(Properties file) {
         Game.Checkpoint checkpoint = new Game.Checkpoint(integer(file, "level", 0), integer(file, "lives", 0),
                 integer(file, "score", -1), Boolean.parseBoolean(file.getProperty("laser")),
                 file.getProperty("chips", ""), file.getProperty("sentries", ""));
@@ -159,23 +186,33 @@ final class GameData {
         file.setProperty("laser", Boolean.toString(checkpoint.laser()));
         file.setProperty("chips", checkpoint.chips());
         file.setProperty("sentries", checkpoint.sentries());
-        return write(slotPath(slot), file);
+        Path slotFile = slotPath(slot);
+        Properties previous = read(slotFile);
+        if (checkpoint(previous) != null && !write(backupPath(slot), previous)) {
+            return false;
+        }
+        return write(slotFile, file);
     }
 
     private Path slotPath(int slot) {
         return directory.resolve("slot-" + (slot + 1) + ".properties");
     }
 
-    private boolean saveSettings(boolean display, int music, EnumMap<Control, Integer> bindings) {
+    private Path backupPath(int slot) {
+        return directory.resolve("slot-" + (slot + 1) + ".backup.properties");
+    }
+
+    private boolean saveSettings(Settings updated, EnumMap<Control, Integer> bindings) {
         Properties file = new Properties();
-        file.setProperty("fullscreen", Boolean.toString(display));
-        file.setProperty("volume", Integer.toString(music));
+        file.setProperty("fullscreen", Boolean.toString(updated.fullscreen()));
+        file.setProperty("volume", Integer.toString(updated.music()));
+        file.setProperty("sound", Integer.toString(updated.sound()));
+        file.setProperty("reducedMotion", Boolean.toString(updated.reducedMotion()));
         bindings.forEach((control, key) -> file.setProperty(control.name(), Integer.toString(key)));
         if (!write(directory.resolve("settings.properties"), file)) {
             return false;
         }
-        fullscreen = display;
-        volume = music;
+        settings = updated;
         keys = bindings;
         return true;
     }

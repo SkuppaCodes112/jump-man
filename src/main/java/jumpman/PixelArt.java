@@ -49,7 +49,7 @@ final class PixelArt {
 
     static void draw(Graphics2D g, Game game, double progress, GameData data) {
         if (game.screen == Game.Screen.TITLE) {
-            Cinema.drawTitle(g, game.sceneTick);
+            Cinema.drawTitle(g, data.reducedMotion() ? 0 : game.sceneTick);
             return;
         }
         double sceneTime = Math.max(0, game.sceneTick - 1 + progress);
@@ -81,7 +81,11 @@ final class PixelArt {
 
         Graphics2D playfield = (Graphics2D) g.create();
         playfield.clipRect(0, 29, Game.WIDTH, 170);
+        boolean motion = !data.reducedMotion();
         double renderTick = Math.max(0, game.tick - 1 + progress);
+        if (level == Level.SIGNAL_TOWER) {
+            drawTowerSignals(playfield, game.chipCount, motion ? game.tick : 0);
+        }
         for (int i = 0; i < level.platforms().size(); i++) {
             Platform platform = level.platforms().get(i);
             if (platform.canDrop()) {
@@ -100,7 +104,7 @@ final class PixelArt {
             drawEmber(playfield, ember, game.tick);
         }
         if (game.dragon == null) {
-            drawAntenna(playfield, level.exitX(), level.exitY(), game.chipCount == level.chips().size());
+            drawAntenna(playfield, level, game.chipCount);
         } else {
             DragonArenaArt.draw(playfield, game, renderTick);
         }
@@ -108,7 +112,7 @@ final class PixelArt {
         for (int i = 0; i < level.chips().size(); i++) {
             Chip chip = level.chips().get(i);
             if (!game.hasChip(i)) {
-                int bounce = (game.tick / 12 + i) % 4;
+                int bounce = motion ? (game.tick / 12 + i) % 4 : 0;
                 drawChip(playfield, chip.x(), chip.y() - Math.min(bounce, 4 - bounce), WHITE);
             }
         }
@@ -118,10 +122,13 @@ final class PixelArt {
         if (game.combat != null) {
             drawCombat(playfield, game.combat, game.tick, progress);
         }
+        if (motion) {
+            GameFeedback.draw(playfield, game.feedback(), game.tick, progress);
+        }
         if (game.screen == Game.Screen.DYING) {
-            SkuppsArt.drawKnockout(playfield, game);
-        } else if (game.invincible == 0 || game.invincible % 12 < 7) {
-            SkuppsArt.drawRunner(playfield, game, progress);
+            SkuppsArt.drawKnockout(playfield, game, motion);
+        } else if (!motion || game.invincible == 0 || game.invincible % 12 < 7) {
+            SkuppsArt.drawRunner(playfield, game, progress, motion);
         }
         playfield.dispose();
         drawHud(g, game, data);
@@ -140,13 +147,22 @@ final class PixelArt {
                 } else if (!next.crushers().isEmpty()) {
                     hint = "WAIT FOR CRUSHERS TO RISE";
                 } else if (next.armory() != null) {
-                    hint = "GRAB THE LASER / HOLD X TO FIRE";
+                    hint = "GRAB THE LASER / FIRE " + keyName(data, Control.FIRE);
                 } else if (!next.spikes().isEmpty()) {
                     hint = "CRACKED DECKS DROP / JUMP SPIKES";
                 } else if (!next.vents().isEmpty()) {
                     hint = "WAIT FOR THE STEAM TO STOP";
                 }
-                drawCard(g, level.name(), "LEVEL CLEAR", 2, "NEXT - " + next.name(), hint, "ENTER TO CONTINUE");
+                if (motion && game.sceneTick < GameFeedback.LIFETIME) {
+                    int radius = 12 + 5 * game.sceneTick;
+                    Graphics2D pulse = (Graphics2D) g.create();
+                    pulse.clipRect(0, 29, Game.WIDTH, 170);
+                    pulse.setColor(game.sceneTick < 14 ? MID : DIM);
+                    pulse.drawOval(level.exitX() - radius, level.exitY() - radius / 2, radius * 2, radius);
+                    pulse.dispose();
+                }
+                String heading = level == Level.SIGNAL_TOWER ? "13.7 FM / SIGNAL LOCKED" : level.name();
+                drawCard(g, heading, "LEVEL CLEAR", 2, "NEXT - " + next.name(), hint, "ENTER TO CONTINUE");
             }
             case GAME_OVER -> drawCard(g, "SIGNAL LOST", "GAME OVER", 3,
                     "FINAL SCORE " + score(game), "", "ENTER FOR MAIN MENU");
@@ -261,11 +277,40 @@ final class PixelArt {
     }
 
     private static void drawTowerBeams(Graphics2D g) {
-        for (int x : new int[]{28, 94, 157, 221, 294}) {
-            g.drawLine(x, 35, x, 193);
-            g.drawLine(x + 4, 35, x + 4, 193);
-            for (int y = 41; y < 188; y += 6) {
-                g.drawLine(x + 1, y + 3, x + 3, y);
+        for (int x : new int[]{25, 99, 174, 245}) {
+            g.setColor(SHADOW);
+            g.fillRoundRect(x, 38, 42, 149, 10, 10);
+            fill(g, BLACK, x + 3, 43, 36, 140);
+            g.setColor(SHADOW);
+            g.drawOval(x + 7, 42, 28, 28);
+            g.drawOval(x + 10, 45, 22, 22);
+            g.drawLine(x + 21, 70, x + 21, 176);
+            g.drawLine(x + 33, 75, x + 33, 174);
+            for (int y = 74; y < 178; y += 13) {
+                g.drawLine(x + 8, y, x + 31, y);
+                fill(g, DIM, x + 6, y, 2, 1);
+            }
+        }
+        g.setColor(DIM);
+        for (int wire = 0; wire < 3; wire++) {
+            int y = 72 + wire * 40;
+            g.drawPolyline(new int[]{10, 77, 89, 152, 162, 225, 233, 309},
+                    new int[]{y, y, y + 11, y + 11, y + 2, y + 2, y + 9, y + 9}, 8);
+        }
+    }
+
+    private static void drawTowerSignals(Graphics2D g, int chips, int tick) {
+        int[] panels = {80, 153, 226};
+        for (int i = 0; i < panels.length; i++) {
+            int x = panels[i];
+            fill(g, DIM, x - 1, 45, 11, 12);
+            fill(g, SHADOW, x, 46, 9, 10);
+            if (i < chips) {
+                int phase = (tick / 6 + i) % 4;
+                for (int bar = 0; bar < 3; bar++) {
+                    int height = 2 + (phase + bar * 2) % 4;
+                    fill(g, MID, x + 1 + 3 * bar, 54 - height, 1, height);
+                }
             }
         }
     }
@@ -376,29 +421,50 @@ final class PixelArt {
     }
 
     private static void drawHud(Graphics2D g, Game game, GameData data) {
-        text(g, Game.TITLE, 12, 6, 1, WHITE);
-        String stage = game.dragon == null ? Integer.toString(game.levelNumber()) : "BOSS";
-        text(g, stage + " / " + game.level().name(), 12, 17, 1, BRIGHT);
+        String stage = game.dragon != null ? "BOSS" : "%02d".formatted(game.levelNumber());
+        text(g, stage + " / " + game.level().name(), 12, 10, 1, WHITE);
         if (game.dragon == null) {
-            drawChip(g, 140, 13, WHITE);
-            text(g, game.chipCount + "/" + game.level().chips().size(), 150, 10, 1, WHITE);
+            drawChip(g, 209, 13, WHITE);
+            text(g, game.chipCount + "/" + game.level().chips().size(), 218, 10, 1, WHITE);
         } else {
-            text(g, "KILOHERTZ", 140, 10, 1, WHITE);
+            text(g, "KILOHERTZ", 186, 10, 1, BRIGHT);
         }
-        text(g, "SCORE", 205, 6, 1, BRIGHT);
-        text(g, score(game), 205, 17, 1, WHITE);
-        text(g, "LIVES", 274, 6, 1, BRIGHT);
         for (int i = 0; i < 3; i++) {
-            sprite(g, HEART, 274 + i * 10, 17, game.lives > i ? WHITE : DIM, false, 1);
+            sprite(g, HEART, 274 + i * 10, 10, game.lives > i ? WHITE : DIM, false, 1);
         }
         fill(g, DIM, 0, 28, Game.WIDTH, 1);
         fill(g, DIM, 0, 199, Game.WIDTH, 1);
-        text(g, "MOVE " + keyName(data, Control.LEFT) + "/" + keyName(data, Control.RIGHT), 12, 208, 1, BRIGHT);
-        text(g, "JUMP " + keyName(data, Control.JUMP), 132, 208, 1, BRIGHT);
-        if (game.combat != null) {
-            text(g, "FIRE " + keyName(data, Control.FIRE), 201, 208, 1, game.combat.armed ? WHITE : MID);
+        text(g, "SCORE " + score(game), 12, 208, 1, BRIGHT);
+        if (game.screen == Game.Screen.PLAYING) {
+            String hint = actionHint(game, data);
+            text(g, hint, 308 - 6 * hint.length(), 208, 1, WHITE);
         }
-        text(g, "ESC PAUSE", 265, 208, 1, BRIGHT);
+    }
+
+    private static String actionHint(Game game, GameData data) {
+        if (game.canPullBridgeSwitch()) return "ENTER PULL SWITCH";
+        if (game.dragon != null && game.tick < 90) return "DODGE THEN GET PAST HIM";
+        if (game.dragon == null && game.chipCount == game.level().chips().size()) return "EXIT SIGNAL READY";
+        if (game.level() == Level.SIGNAL_TOWER) {
+            Ladder ladder = game.level().ladders().getFirst();
+            if (game.ladder == ladder) return "JUMP OR MOVE OFF LADDER";
+            if (game.feet >= ladder.top() && Math.abs(game.x - ladder.x()) < 23) {
+                return "CLIMB " + keyName(data, Control.UP) + "/" + keyName(data, Control.DOWN);
+            }
+            if (game.chipCount == 0 && Math.abs(game.x - game.level().chips().getFirst().x()) < 23) {
+                return "COLLECT A SIGNAL CHIP";
+            }
+            if (game.x < 59 && game.feet == 184) {
+                return "MOVE " + keyName(data, Control.LEFT) + "/" + keyName(data, Control.RIGHT);
+            }
+            if (game.x < 128 && game.feet >= 145) return "TAP / HOLD " + keyName(data, Control.JUMP) + " TO JUMP";
+        }
+        if (game.level() == Level.DEAD_AIR) {
+            if (!game.combat.armed) return "PICK UP THE LASER";
+            if (game.chipCount < 2) return "FIRE " + keyName(data, Control.FIRE);
+        }
+        if (game.level() == Level.CARRIER_BAY && game.tick < 170) return "RIDE THE SHUTTLES";
+        return "";
     }
 
     private static String keyName(GameData data, Control control) {
@@ -549,14 +615,17 @@ final class PixelArt {
         }
     }
 
-    private static void drawAntenna(Graphics2D g, int x, int y, boolean active) {
-        Color signal = active ? WHITE : MID;
+    private static void drawAntenna(Graphics2D g, Level level, int chips) {
+        int x = level.exitX();
+        int y = level.exitY();
+        boolean active = chips == level.chips().size();
         fill(g, BRIGHT, x - 5, y - 2, 11, 2);
         fill(g, WHITE, x, y - 12, 1, 11);
-        fill(g, signal, x - 1, y - 15, 3, 3);
-        g.setColor(signal);
+        fill(g, active ? WHITE : chips > 0 ? BRIGHT : MID, x - 1, y - 15, 3, 3);
+        g.setColor(active ? WHITE : chips * 3 >= level.chips().size() ? BRIGHT : DIM);
         g.drawLine(x - 4, y - 16, x - 4, y - 12);
         g.drawLine(x + 4, y - 16, x + 4, y - 12);
+        g.setColor(active ? WHITE : chips * 3 >= level.chips().size() * 2 ? MID : DIM);
         g.drawLine(x - 7, y - 18, x - 7, y - 10);
         g.drawLine(x + 7, y - 18, x + 7, y - 10);
     }
@@ -702,7 +771,7 @@ final class PixelArt {
         BufferedImage icon = new BufferedImage(32, 32, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = icon.createGraphics();
         fill(g, BLACK, 0, 0, 32, 32);
-        SkuppsArt.drawStanding(g, 3, 4, 2);
+        SkuppsArt.drawStanding(g, 1, 1, 2);
         g.dispose();
         return icon;
     }

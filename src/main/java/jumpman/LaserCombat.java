@@ -3,6 +3,7 @@ package jumpman;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import jumpman.GameFeedback.Kind;
 import jumpman.Level.Armory;
 import jumpman.Level.Crusher;
 
@@ -31,6 +32,7 @@ final class LaserCombat {
         }
         if (armed && fire && game.ladder == null && game.tick >= nextPlayerShot) {
             bolts.add(new Bolt(game.x + game.facing * 8, game.feet - GUN_HEIGHT, game.facing, true));
+            game.addFeedback(Kind.LASER, game.x, game.feet - GUN_HEIGHT);
             nextPlayerShot = game.tick + PLAYER_COOLDOWN;
         }
 
@@ -96,6 +98,7 @@ final class LaserCombat {
                 sentry.hitAt = game.tick;
                 if (sentry.health == 0) {
                     game.score += 150;
+                    game.addFeedback(Kind.SENTRY, sentry.x(), sentry.y() - 6);
                 }
                 return true;
             }

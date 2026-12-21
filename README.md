@@ -38,7 +38,8 @@ Each stage opens with its level number and name. The title clears automatically,
 
 - Choose **New Game** to start a run in one of three slots. Choose **Continue** to load a slot. The game saves when you enter a new level.
 - Press **Esc** to pause, then choose **Save Game** or **Save and Exit**. A checkpoint keeps your lives, score, laser, collected chips, and sentry damage. Continue puts Skupps at the start of the saved level.
-- Open **Settings** from the main menu or pause menu to change the display, music volume, and controls. **F11** toggles fullscreen. In **Controls**, select an action and press its new key, or choose **Restore Defaults**.
+- Open **Settings** from the main menu or pause menu to change the display, music volume, sound-effects volume, and controls. **Reduced Motion** removes decorative effects such as chip bobbing and landing dust. **F11** toggles fullscreen. In **Controls**, select an action and press its new key, or choose **Restore Defaults**.
+- Each slot keeps the previous valid checkpoint as a recovery copy. If the current checkpoint cannot be read, **Continue** tries the recovery copy.
 
 ### Default controls
 

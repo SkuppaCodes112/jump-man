@@ -85,8 +85,8 @@ final class GameMenu {
             return;
         }
         switch (key) {
-            case KeyEvent.VK_UP -> selected = Math.floorMod(selected - 1, rows.size());
-            case KeyEvent.VK_DOWN -> selected = (selected + 1) % rows.size();
+            case KeyEvent.VK_UP -> moveSelection(-1);
+            case KeyEvent.VK_DOWN -> moveSelection(1);
             case KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT -> adjust(key == KeyEvent.VK_RIGHT ? 1 : -1);
             case KeyEvent.VK_ENTER, KeyEvent.VK_SPACE -> rows.get(selected).choose().run();
             case KeyEvent.VK_ESCAPE -> back();
@@ -102,6 +102,11 @@ final class GameMenu {
             }
             default -> { }
         }
+    }
+
+    private void moveSelection(int direction) {
+        selected = Math.floorMod(selected + direction, rows.size());
+        panel.tuneMenu();
     }
 
     void click(int x, int y) {
@@ -187,8 +192,11 @@ final class GameMenu {
                     row("START NEW GAME", () -> start(pendingSlot)));
             case SETTINGS -> List.of(
                     new Row("DISPLAY", data.fullscreen() ? "FULLSCREEN" : "WINDOWED", this::changeDisplay),
-                    new Row("MUSIC VOLUME", data.volume() == 0 ? "MUTED" : data.volume() + "%",
-                            () -> changeVolume(data.volume() == 100 ? -100 : 5)),
+                    new Row("MUSIC VOLUME", volumeLabel(data.volume()),
+                            () -> changeMusic(data.volume() == 100 ? -100 : 5)),
+                    new Row("SOUND EFFECTS", volumeLabel(data.soundVolume()),
+                            () -> changeSound(data.soundVolume() == 100 ? -100 : 5)),
+                    new Row("REDUCED MOTION", data.reducedMotion() ? "ON" : "OFF", this::changeMotion),
                     row("CONTROLS", () -> show(Page.CONTROLS)),
                     row("BACK", () -> show(settingsBack)));
             case CONTROLS -> controlRows();
@@ -221,7 +229,7 @@ final class GameMenu {
         for (int index = 0; index < GameData.SLOTS; index++) {
             int slot = index;
             Game.Checkpoint save = data.loadSlot(slot);
-            String label = save == null ? "EMPTY"
+            String label = save == null ? (data.slotHasFiles(slot) ? "DAMAGED" : "EMPTY")
                     : save.bossArena() ? "BOSS  " + save.levelName() : "LV " + save.levelNumber() + "  " + save.levelName();
             result.add(new Row("SLOT " + (slot + 1), label, () -> chooseSlot(slot, newGame)));
         }
@@ -231,14 +239,14 @@ final class GameMenu {
 
     private void chooseSlot(int slot, boolean newGame) {
         Game.Checkpoint save = data.loadSlot(slot);
-        if (newGame && save != null) {
+        if (newGame && (save != null || data.slotHasFiles(slot))) {
             pendingSlot = slot;
             show(Page.REPLACE);
             status = "THIS REPLACES THE CHECKPOINT";
         } else if (newGame) {
             start(slot);
         } else if (save == null) {
-            status = "THIS SLOT IS EMPTY";
+            status = data.slotHasFiles(slot) ? "CHECKPOINT COULD NOT BE READ" : "THIS SLOT IS EMPTY";
         } else {
             panel.loadSlot(slot, save);
         }
@@ -259,7 +267,9 @@ final class GameMenu {
         if (page == Page.SETTINGS) {
             switch (selected) {
                 case 0 -> changeDisplay();
-                case 1 -> changeVolume(direction * 5);
+                case 1 -> changeMusic(direction * 5);
+                case 2 -> changeSound(direction * 5);
+                case 3 -> changeMotion();
                 default -> { }
             }
         }
@@ -270,8 +280,22 @@ final class GameMenu {
         refresh();
     }
 
-    private void changeVolume(int delta) {
+    private static String volumeLabel(int volume) {
+        return volume == 0 ? "MUTED" : volume + "%";
+    }
+
+    private void changeMusic(int delta) {
         status = panel.setMusicVolume(data.volume() + delta) ? "" : "COULD NOT SAVE SETTINGS";
+        refresh();
+    }
+
+    private void changeSound(int delta) {
+        status = panel.setSoundVolume(data.soundVolume() + delta) ? "" : "COULD NOT SAVE SETTINGS";
+        refresh();
+    }
+
+    private void changeMotion() {
+        status = data.setReducedMotion(!data.reducedMotion()) ? "" : "COULD NOT SAVE SETTINGS";
         refresh();
     }
 

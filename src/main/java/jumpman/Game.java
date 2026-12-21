@@ -1,7 +1,10 @@
 package jumpman;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import jumpman.GameFeedback.Cue;
+import jumpman.GameFeedback.Kind;
 import jumpman.Level.Chip;
 import jumpman.Level.Crusher;
 import jumpman.Level.EmberDrop;
@@ -70,6 +73,7 @@ final class Game {
     private int levelIndex;
     private boolean[] collected;
     private int[] dropStartedAt;
+    private final List<Cue> feedback = new ArrayList<>();
     Screen screen = Screen.TITLE;
     IntroScene introScene = IntroScene.TUNING;
     DragonScene dragonScene = DragonScene.TRANSMISSION;
@@ -146,6 +150,7 @@ final class Game {
     }
 
     void finishLevel() {
+        sceneTick = 0;
         screen = levelIndex + 1 < LEVELS.size() ? Screen.LEVEL_CLEAR : Screen.CLEARED;
     }
 
@@ -289,6 +294,10 @@ final class Game {
             }
             return;
         }
+        if (screen == Screen.LEVEL_CLEAR) {
+            sceneTick = Math.min(sceneTick + 1, GameFeedback.LIFETIME);
+            return;
+        }
         if (screen == Screen.BRIDGE_COLLAPSE) {
             if (++sceneTick == DragonFight.COLLAPSE_TICKS) {
                 endingScene = EndingScene.SIGN_OFF;
@@ -315,6 +324,7 @@ final class Game {
         previousX = x;
         previousFeet = feet;
         tick++;
+        feedback.removeIf(cue -> tick - cue.tick() >= GameFeedback.LIFETIME);
         if (invincible > 0) {
             invincible--;
         }
@@ -360,6 +370,7 @@ final class Game {
                 collected[i] = true;
                 chipCount++;
                 score += 100;
+                addFeedback(chipCount == level.chips().size() ? Kind.SIGNAL : Kind.CHIP, chip.x(), chip.y());
             }
         }
 
@@ -411,6 +422,7 @@ final class Game {
         if (dragon == null && chipCount == level.chips().size() && grounded
                 && feet == level.exitY() && Math.abs(x - level.exitX()) <= 7) {
             score += 500;
+            addFeedback(Kind.CLEAR, x, feet);
             if (level == Level.EMBER_RELAY) {
                 dragonScene = DragonScene.TRANSMISSION;
                 sceneTick = 0;
@@ -423,6 +435,14 @@ final class Game {
 
     boolean hasChip(int index) {
         return collected[index];
+    }
+
+    void addFeedback(Kind kind, double x, double y) {
+        feedback.add(new Cue(kind, x, y, tick));
+    }
+
+    List<Cue> feedback() {
+        return feedback;
     }
 
     boolean isFalling() {
@@ -467,6 +487,7 @@ final class Game {
     }
 
     private void startJump() {
+        addFeedback(Kind.JUMP, x, feet);
         fallSpeed = -JUMP_SPEED;
         jumpBuffer = 0;
         coyoteTime = 0;
@@ -524,6 +545,7 @@ final class Game {
                 if (fallSpeed > 1.0) {
                     landingTicks = 4;
                     animationDistance = 0;
+                    addFeedback(Kind.LAND, x, feet);
                 }
                 fallSpeed = 0;
                 grounded = true;
@@ -559,6 +581,7 @@ final class Game {
     }
 
     private void loseLife() {
+        addFeedback(Kind.KNOCKOUT, x, feet);
         lives--;
         knockoutTick = 0;
         screen = Screen.DYING;
@@ -579,6 +602,7 @@ final class Game {
     }
 
     private void respawn() {
+        feedback.clear();
         Arrays.fill(dropStartedAt, 0);
         if (combat != null) {
             combat.clearFire(tick);

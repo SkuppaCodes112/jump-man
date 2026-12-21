@@ -11,44 +11,53 @@ import static jumpman.PixelArt.WHITE;
 final class SkuppsArt {
     // The head stays recognizable while the body changes pose. Dots are transparent.
     private static final String[] FACE = {
-        "...GGGGG.....", "..GWGWWGG....", ".GWGWWGWGG...", ".WGWGWGWGWW..",
-        "..WWKKKKWW...", "..WGWKKGWWW..", "...GWWWKKG..."
+        "....KGGGK......", "...KGWGWGK.....", "..KGWGWGWGK....", "..KGGGGGGGGK...",
+        ".KGWKGWKGWGGK..", "..KKGGGGGKK....", "..GGWKKGKWGWK..", "..KGGGGGGGGK...", "...KKGGKKKK...."
+    };
+    private static final String[] BLINK = {
+        "....KGGGK......", "...KGWGWGK.....", "..KGWGWGWGK....", "..KGGGGGGGGK...",
+        ".KGWKGWKGWGGK..", "..KKGGGGGKK....", "..GGKKKGKKGWK..", "..KGGGGGGGGK...", "...KKGGKKKK...."
     };
     private static final String[] BACK = {
-        "...GGGGG.....", "..GWGWWGG....", ".GWGWWGWGG...", ".WGWGWGWGWW..",
-        "..GGGGGGGG...", "..GDDDDDDG...", "...DDDDDD...."
+        "....KGGGK......", "...KGWGWGK.....", "..KGWGWGWGK....", "..KGGGGGGGGK...",
+        ".KGWKGWKGWGGK..", "..KKGGGGGKK....", "..KDDDDDDDDK...", "..KDGDDGDDDK...", "...KKDDDKKK...."
     };
     private static final String[] STUNNED = {
-        "...GGGGG.....", "..GWGWWGG....", ".GWGWWGWGG...", ".WGWGWGWGWW..",
-        "..WWKWKWWW...", "..WWWWWWWWW..", "...WWWKKWG..."
+        "....KGGGK......", "...KGWGWGK.....", "..KGWGWGWGK....", "..KGGGGGGGGK...",
+        ".KGWKGWKGWGGK..", "..KKGGGGGKK....", "..GGKGKGKGWWK..", "..KGGGGKGWGK...", "...KKGGKKKK...."
     };
     private static final String[] STAND = {
-        "..DDDDDGD....", "..GDDDGGG....", "...GGGGG.....", "...GG.GG.....", "..WWW.WWW...."
+        "...KDDDDDK.....", "..KDDGGDDG.....", ".KDDDDDDKG.....", "...KGGGGGK.....",
+        "...GGK.GGK.....", "..WWGK.WWGK...."
     };
     private static final String[][] WALK = {
-        {"..DDDDDDD....", ".GGDDDDGG....", "...GGGGG.....", "..GG...GG....", ".WWW...WWW..."},
-        {"...DDDDDD....", "..DDDDGGGG...", "...GGGGG.....", "....GGGG.....", "...WWWWW....."},
-        {"..DDDDDD.....", "..GDDDDGG....", "...GGGGG.....", "..GG...GG....", ".WWWW...WW..."},
-        {"..DDDDDD.....", "..GGDDDDG....", "...GGGGG.....", "...GG.GG.....", "..WWW.WWW...."}
+        {"...KDDDDDK.....", "..KGGDDDDGK....", ".KDDDDDDDG.....", "...KGGGGGK.....", "..GGK...GGK....", ".WWGK...WWGK..."},
+        {"...KDDDDDK.....", "...KDDDDGGK....", "..KDDDDDGG.....", "...KGGGGGK.....", "....KGGGGK.....", "....WWWWGK....."},
+        {"...KDDDDDK.....", "..KDDDDGGK.....", "..GGDDDDDDK....", "...KGGGGGK.....", "...GGK.GGGK....", "..WWGK..WWGK..."},
+        {"...KDDDDDK.....", "...KGGDDDK.....", "..KDDDDDDGK....", "...KGGGGGK.....", "...GGKGK.......", "..WWWGWGK......"}
     };
     private static final String[] JUMP = {
-        "..DDDDDD.WW..", ".GGDDDDGGW...", "...GGGGGG....", "...GG.WWW....", "..WWW........"
+        "...KDDDDDK..WG.", "..KDDDDDDG.WGK.", ".KDDDDDDGGGGK..", "...KGGGGGGK....",
+        "...GGK.WWGK....", "..WWGK........."
     };
     private static final String[] FALL = {
-        ".GDDDDDD.G...", ".GGDDDDGGG...", "...GGGGG.....", "..GG...GG....", ".WWW...WWW..."
+        "..GKDDDDDK..GG.", ".GGKDDDDDK.GGK.", "..KDDDDDDGGK...", "...KGGGGGK.....",
+        "..GGK...GGK....", ".WWGK...WWGK..."
     };
     private static final String[] LAND = {
-        "...DDDDDD....", "..GGDDDGGG...", "..GGGGGGG....", ".WWW...WWW...", ".WWWW.WWWW..."
+        "...............", "...KDDDDDK.....", "..GGKDDDDGGK...", "..KGGGGGGGGK...",
+        ".KGGK...KGGK...", ".WWWGK.WWWGK..."
     };
     private static final String[] CLIMB = {
-        ".WWDDDDDG....", ".GGDDDDGGG...", "...GGGGG.....", "...GG..GG....", "..WWW..WW...."
+        "..WWKDDDDDK....", "..GGKDDDDDG....", "..KDDDDDGGG....", "...KGGGGGK.....",
+        "...GGK..GGK....", "..WWGK..WWGK..."
     };
     private static final int WIDTH = FACE[0].length();
     private static final int HEIGHT = FACE.length + STAND.length;
 
     private SkuppsArt() {}
 
-    static void drawRunner(Graphics2D g, Game game, double progress) {
+    static void drawRunner(Graphics2D g, Game game, double progress, boolean motion) {
         Graphics2D runner = (Graphics2D) g.create();
         runner.translate(game.previousX + (game.x - game.previousX) * progress,
                 game.previousFeet + (game.feet - game.previousFeet) * progress);
@@ -56,16 +65,22 @@ final class SkuppsArt {
             boolean alternate = (int) (game.animationDistance / 4) % 2 == 0;
             draw(runner, BACK, CLIMB, -WIDTH / 2, -HEIGHT, 1, alternate);
         } else {
-            draw(runner, FACE, pose(game), -WIDTH / 2, -HEIGHT, 1, game.facing < 0);
+            String[] body = pose(game);
+            boolean idle = body == STAND && motion;
+            boolean mirror = game.facing < 0;
+            boolean blink = idle && game.tick % 157 >= 152;
+            int nod = body == LAND || (idle && game.tick / 20 % 3 == 1) ? 1 : 0;
+            drawRows(runner, blink ? BLINK : FACE, -WIDTH / 2, -HEIGHT + nod, 1, mirror);
+            drawRows(runner, body, -WIDTH / 2, -body.length, 1, mirror);
             if (game.combat != null && game.combat.armed) {
-                PixelArt.drawLaserGun(runner, game.facing * 3, -LaserCombat.GUN_HEIGHT, game.facing,
-                        game.combat.justFired(game.tick));
+                boolean recoil = game.combat.justFired(game.tick);
+                PixelArt.drawLaserGun(runner, game.facing * (recoil ? 2 : 3), -LaserCombat.GUN_HEIGHT, game.facing, recoil);
             }
         }
         runner.dispose();
     }
 
-    static void drawKnockout(Graphics2D g, Game game) {
+    static void drawKnockout(Graphics2D g, Game game, boolean motion) {
         int age = game.knockoutTick;
         int fall = Math.min(age, 20);
         int direction = -game.facing;
@@ -78,7 +93,7 @@ final class SkuppsArt {
         draw(runner, STUNNED, FALL, -WIDTH / 2, -HEIGHT / 2, 1, game.facing < 0);
         runner.dispose();
 
-        if (age < 18) {
+        if (motion && age < 18) {
             Color spark = age < 9 ? WHITE : MID;
             drawImpactStar(g, origin + 8 + age / 3, baseline - 14 - age / 2, spark);
             drawImpactStar(g, origin - 7 - age / 3, baseline - 10 - age / 3, spark);

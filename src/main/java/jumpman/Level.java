@@ -23,7 +23,7 @@ record Level(String name, int spawnX, int exitX, int exitY, List<Platform> platf
             List.of(new Platform(14, 306, 184), new Platform(44, 306, 145),
                     new Platform(14, 274, 106), new Platform(151, 306, 67)),
             List.of(new Ladder(274, 145, 184), new Ladder(68, 106, 145), new Ladder(236, 67, 106)),
-            List.of(new Chip(211, 176), new Chip(118, 137), new Chip(174, 98)),
+            List.of(new Chip(76, 176), new Chip(118, 137), new Chip(174, 98)),
             List.of(new Sweeper(104, 234, 184, 1.12, 45), new Sweeper(128, 232, 145, 1.18, 67),
                     new Sweeper(91, 196, 106, 1.20, 23), new Sweeper(248, 270, 67, 0.94, 6)),
             List.of(), List.of());
